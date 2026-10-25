@@ -10,7 +10,7 @@
 
 ### Issue tracker
 
-Issues live as markdown files under `.scratch/<feature>/issues/`; the wayfinder map is `WAYFINDER.md` with tickets in `wayfinder/`. See `docs/agents/issue-tracker.md`.
+Issues live as markdown files under `.scratch/<feature>/issues/`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

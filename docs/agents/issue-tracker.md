@@ -24,21 +24,3 @@ Create a new file under `.scratch/<feature-slug>/` (creating the directory if ne
 
 Read the file at the referenced path. The user will normally pass the path or the
 issue number directly.
-
-## Wayfinding operations
-
-Used by `/wayfinder`. This repo keeps its wayfinder outside `.scratch/`:
-
-- **Map**: `WAYFINDER.md` at the repo root — Destination, Notes, Decisions so far, Fog.
-- **Child ticket**: `wayfinder/WF-NNN-<slug>.md`, numbered from `001`, with the
-  question in the body. YAML frontmatter carries `ticket_id`, `title`, `type`
-  (`research`/`prototype`/`grilling`/`task`), `status` (`claimed`/`resolved`) and
-  `blocked_by`.
-- **Blocking**: `blocked_by: [WF-003]` in the frontmatter. A ticket is unblocked
-  when every ticket it lists is `resolved`.
-- **Frontier**: scan `wayfinder/` for tickets that are open, unblocked and
-  unclaimed; lowest number wins.
-- **Claim**: set `status: claimed` and save before any work.
-- **Resolve**: append the answer under a `## Resolution (<date>)` heading, set
-  `status: resolved`, then append a context pointer (gist + link) to the
-  Decisions-so-far section of `WAYFINDER.md`.
