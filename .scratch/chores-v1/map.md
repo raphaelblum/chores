@@ -23,7 +23,7 @@ Status: open
 
 <!-- the index: one line per closed ticket, enough to judge relevance, then zoom the link for the detail the ticket holds -->
 
-- [Pick the TypeScript runtime and storage for the add-on](issues/01-pick-the-typescript-runtime-and-storage.md): Node.js LTS runs TypeScript without a build step. Storage options are SQLite via `node:sqlite` (needs a cold backup) or a JSON file with an atomic rename, and the research recommends Node + SQLite.
+- [Pick the TypeScript runtime and storage for the add-on](issues/01-pick-the-typescript-runtime-and-storage.md): **Node.js LTS + SQLite via `node:sqlite`**. Runs TypeScript without a build step on the server and needs a cold backup (or a snapshot step) for the SQLite file.
 - [Find how an add-on pushes a notification to one phone](issues/02-find-how-an-add-on-pushes-to-one-phone.md): `homeassistant_api` + Supervisor token, then call `notify.mobile_app_<device>`. Phones are listed via `/api/services`, and a tap opens the add-on panel (not a specific task).
 
 ## Not yet specified

@@ -22,3 +22,7 @@ Findings are on the throwaway branch [`research/typescript-runtime-and-storage`]
 - **JSON alternative:** a JSON file with an atomic rename, as Japanisch Trainer does it. It is hot-backup-safe and easily holds a two-member history, but offers no queries or migrations.
 - **Concurrent writes from two phones:** the real risk is whole-list writes overwriting each other. Small per-action endpoints ("mark task X done") avoid it whichever storage is used.
 - **Build:** without `image:` in `config.yaml`, the Pi builds the image itself. Since Supervisor 2026.04, `BUILD_FROM` is no longer passed by default. Both feed into the map's "Install and update" fog.
+
+### Decision
+
+Confirmed by the user on 2026-10-26: **Node.js LTS + SQLite via `node:sqlite`**, as recommended. The add-on therefore needs `backup: cold` or a snapshot step before backups, and writes go through small per-action endpoints.
