@@ -24,3 +24,19 @@ Create a new file under `.scratch/<feature-slug>/` (creating the directory if ne
 
 Read the file at the referenced path. The user will normally pass the path or the
 issue number directly.
+
+## Wayfinding operations
+
+The tracker has no native labels, assignees or blocking, so a wayfinder map and its tickets carry them as header lines under the title:
+
+- **Map:** `.scratch/<effort>/map.md`, with `Type: wayfinder:map`.
+- **Ticket:** a child issue at `.scratch/<effort>/issues/<NN>-<slug>.md`, with these header lines:
+  - `Type: wayfinder:<research|prototype|grilling|task>`
+  - `Status: open` or `Status: closed`. Wayfinder tickets never take a triage role.
+  - `Assignee:` names whoever claimed it. Leave it empty while unclaimed.
+  - `Blocked by:` lists links to the tickets it waits on.
+  - `Map:` links back to the map.
+- **Claim:** set `Assignee:` before any work, and commit so concurrent sessions see it.
+- **Resolve:** add the answer under `## Comments` (`### Resolution`), set `Status: closed`, and add a line to the map's Decisions so far.
+- **Frontier:** tickets that are `Status: open`, have an empty `Assignee:`, and whose `Blocked by:` targets are all `Status: closed`.
+- **Research findings** live on a throwaway `research/<name>` branch that is pushed and never merged. The ticket links to it under `## Comments`.
