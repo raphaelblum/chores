@@ -1,0 +1,31 @@
+name: Chores
+version: "0.1.0"
+slug: chores
+description: Aufgaben im Haushalt für zwei – Wiederkehrendes und Einmaliges, mit Erinnerung aufs Handy
+url: https://github.com/raphaelblum/chores
+# 64 bit only: the image builds on node:24-alpine, which has no dependable
+# armv7 build. On a Pi that means the 64-bit variant of HAOS.
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+
+# No `ports` entry: the app is reachable through Ingress only, so it inherits
+# the Home Assistant login.
+ingress: true
+ingress_port: 8099
+
+# Reminders go out through the Core API (`notify.mobile_app_<device>`), which
+# the Supervisor proxies for the add-on (server/homeassistant.ts).
+homeassistant_api: true
+
+# The database is one SQLite file that is open while the app runs. A cold
+# backup stops the app for the few seconds the copy takes, so the file in the
+# backup is never half-written.
+backup: cold
+
+panel_icon: mdi:broom
+panel_title: Chores
+panel_admin: false
