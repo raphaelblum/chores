@@ -1,0 +1,76 @@
+/* The task editor: the parts only it has. Its fields are in base.css, its
+   frame (`.subpage`) in sheet.css. */
+
+/* What was set up, in a sentence. */
+.editor-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-radius: 16px;
+  padding: 14px 16px;
+  background: var(--accent-soft);
+  font-weight: 580;
+  overflow-wrap: anywhere;
+}
+
+.editor-summary .icon {
+  margin-top: 2px;
+  color: var(--accent-text);
+}
+
+/* The example under each schedule: the same task, done three days late. */
+.card-option-text i {
+  display: block;
+  margin-top: 5px;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.card-option-text i:empty {
+  display: none;
+}
+
+/* "Alle [3] [Monate]" */
+.custom-interval-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-weight: 620;
+}
+
+.custom-interval-row input {
+  flex: none;
+  width: 76px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.custom-interval-row select {
+  flex: 1;
+  min-width: 120px;
+}
+
+/* A new room is typed right under the rooms there are. */
+.room-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.new-room-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.new-room-row .field-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.new-room-row .icon-button {
+  margin: 0 -8px 0 -4px;
+}

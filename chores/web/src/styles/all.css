@@ -1,0 +1,44 @@
+/* The overview (tab "Alle"): the search field, and what stands there when
+   nothing is found. The groups and rows are in tasks.css. */
+
+.search > .icon {
+  margin-left: 14px;
+  color: var(--muted);
+}
+
+.search > .field-input {
+  padding-left: 8px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search > .field-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* The field has its own way to clear it, on every browser the same. */
+.search > .field-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search > .icon-button {
+  margin-right: 2px;
+  color: var(--muted);
+}
+
+/* A list with nothing in it says why. */
+.nothing {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 28px 16px;
+  color: var(--muted);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.nothing h2 {
+  color: var(--text);
+}

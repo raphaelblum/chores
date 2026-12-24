@@ -1,0 +1,107 @@
+/* Before the app proper: the setup ("Wer wohnt hier?"), the member picker
+   ("Wer bist du?"), and the screens for waiting and for no connection. Also
+   the member menu behind the header's avatar. */
+
+.entry {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  overflow-y: auto;
+  padding: calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 24px);
+  background: var(--bg);
+}
+
+.entry-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 1.25rem;
+  font-weight: 760;
+  letter-spacing: -0.01em;
+}
+
+.brand svg {
+  width: 34px;
+  height: 34px;
+}
+
+.entry h1 {
+  font-size: 2.375rem;
+  overflow-wrap: anywhere;
+}
+
+.entry-lead {
+  margin-top: -6px;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  text-wrap: pretty;
+}
+
+.entry-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.entry .button-large {
+  margin-top: 6px;
+}
+
+/* Only shows up when the server takes its time. */
+.entry-waiting .brand {
+  margin: 0;
+  animation: fade-in 400ms ease 600ms both;
+}
+
+/* ---- "Wer bist du?" ---- */
+
+.member-picks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.member-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  border: 0;
+  border-radius: 26px;
+  padding: 26px 10px 22px;
+  background: var(--member-soft);
+  color: var(--text);
+  font-size: 1.25rem;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.member-pick b {
+  max-width: 100%;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.member-pick:active {
+  transform: scale(0.97);
+}
+
+.member-pick:focus-visible {
+  outline-color: var(--member-text);
+}
+
+@media (hover: hover) {
+  .member-pick:hover {
+    box-shadow: inset 0 0 0 2px var(--member);
+  }
+}

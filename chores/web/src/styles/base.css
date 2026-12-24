@@ -1,0 +1,827 @@
+/* The ground everything stands on: colours, type, and the parts every screen
+   is built from (buttons, chips, fields, avatars). A screen's own styles live
+   in a file of their own, next to this one.
+
+   "Notizzettel": warm paper, dark ink, one typeface. The only strong colours
+   belong to the two members: each has their own, it fills their avatar
+   wherever they appear, and whoever holds the phone sees the app's accent in
+   their colour. Red is kept for what is overdue.
+
+   Naming: classes are lowercase with hyphens, a part is prefixed with its
+   block (`task-row-title`), a state starts with `is-` or `has-`.
+
+   The theme follows the device (`prefers-color-scheme`): Home Assistant
+   doesn't pass its own theme on to the ingress frame. */
+
+:root {
+  color-scheme: light dark;
+
+  /* Ground */
+  --backdrop: #ebe7de;
+  --bg: #f5f2eb;
+  --surface: #fffdf9;
+  --sunken: #e9e4d9;
+  /* What stands out of a sunken track: the chosen segment. */
+  --raised: #fffdf9;
+  --sheet: #f5f2eb;
+  --text: #1e1c24;
+  --muted: #645e6d;
+  --line: #ded8cc;
+  /* The outline of an empty tick or field: a control, and it has to be seen as one. */
+  --line-strong: #8d867b;
+  --scrim: rgb(30 28 36 / 0.45);
+  --shadow: 0 8px 28px rgb(30 28 36 / 0.14), 0 2px 6px rgb(30 28 36 / 0.08);
+
+  /* Overdue, and everything that destroys */
+  --overdue: #b23a1c;
+  --overdue-soft: #f8e2d8;
+  --danger: #b3261e;
+  --danger-on: #ffffff;
+
+  /* The two members: a fill, what is written on the fill, the colour as text
+     on the ground, and a tint for larger areas. */
+  --teal: #0b7a72;
+  --teal-on: #ffffff;
+  --teal-text: #08655f;
+  --teal-soft: #d3eae5;
+  --violet: #7247c2;
+  --violet-on: #ffffff;
+  --violet-text: #5f37ad;
+  --violet-soft: #e7defa;
+
+  /* The accent is the active member's colour (set below from `data-me`).
+     Until someone is picked it is plain ink. */
+  --accent: var(--text);
+  --accent-on: var(--bg);
+  --accent-text: var(--text);
+  --accent-soft: var(--sunken);
+
+  /* Measures */
+  --column: 600px;
+  --page-x: 16px;
+  --tab-bar: 64px;
+  --radius: 20px;
+
+  --font: "Bricolage Grotesque Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --backdrop: #0e0d12;
+    --bg: #15141a;
+    --surface: #24232c;
+    --sunken: #302e3a;
+    --raised: #4d4a5c;
+    /* A sheet has to stand out from the darkened page behind it. */
+    --sheet: #1b1a21;
+    --text: #f2efe9;
+    --muted: #aaa5b4;
+    --line: #353340;
+    --line-strong: #7a7584;
+    --scrim: rgb(0 0 0 / 0.62);
+    --shadow: 0 8px 28px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+
+    --overdue: #ff9d83;
+    --overdue-soft: #3b2019;
+    --danger: #ff9d92;
+    --danger-on: #3b0d09;
+
+    --teal: #58d2c4;
+    --teal-on: #052e2a;
+    --teal-text: #6cdbce;
+    --teal-soft: #17362f;
+    --violet: #b9a1f7;
+    --violet-on: #22114a;
+    --violet-text: #c7b3fa;
+    --violet-soft: #2d2452;
+  }
+}
+
+:root[data-me="0"] {
+  --accent: var(--teal);
+  --accent-on: var(--teal-on);
+  --accent-text: var(--teal-text);
+  --accent-soft: var(--teal-soft);
+}
+
+:root[data-me="1"] {
+  --accent: var(--violet);
+  --accent-on: var(--violet-on);
+  --accent-text: var(--violet-text);
+  --accent-soft: var(--violet-soft);
+}
+
+/* A member's colours on any element: `memberClass()` in Avatar.tsx. */
+.member-0 {
+  --member: var(--teal);
+  --member-on: var(--teal-on);
+  --member-text: var(--teal-text);
+  --member-soft: var(--teal-soft);
+}
+
+.member-1 {
+  --member: var(--violet);
+  --member-on: var(--violet-on);
+  --member-text: var(--violet-text);
+  --member-soft: var(--violet-soft);
+}
+
+/* "Egal wer" */
+.member-either {
+  --member: var(--sunken);
+  --member-on: var(--muted);
+  --member-text: var(--muted);
+  --member-soft: var(--sunken);
+}
+
+/* ---- Ground ---- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.4;
+  background: var(--backdrop);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  /* Names and titles are typed by people: a word is broken when it is longer
+     than its line. `anywhere`
+     would also let boxes shrink until ordinary words break; it is only for a
+     box that has a width of its own. */
+  overflow-wrap: break-word;
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+  /* Below 16 px iOS zooms into the page on focus. */
+  font-size: max(16px, 1rem);
+  color: var(--text);
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+/* Where a scrollbar is drawn at all (a desktop window), it stays out of the way. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+h1 {
+  font-size: 2rem;
+  font-weight: 760;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+  display: block;
+}
+
+/* Titles and rooms are often one long compound: those break at a syllable,
+   where the browser knows German. */
+.task-row-title,
+.sheet-title,
+.sheet-subtitle,
+.group-head,
+.history-entry-text b,
+.menu-item-text b {
+  hyphens: auto;
+  hyphenate-limit-chars: 16 5 4;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.quiet {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* A number that belongs to a heading or a label. */
+.count {
+  flex: none;
+  display: inline-block;
+  min-width: 24px;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* ---- Avatars ---- */
+
+.avatar {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--member);
+  color: var(--member-on);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  user-select: none;
+}
+
+.avatar-s {
+  width: 26px;
+  height: 26px;
+  font-size: 0.75rem;
+}
+
+.avatar-m {
+  width: 32px;
+  height: 32px;
+  font-size: 0.875rem;
+}
+
+.avatar-l {
+  width: 40px;
+  height: 40px;
+  font-size: 1.0625rem;
+}
+
+.avatar-xl {
+  width: 76px;
+  height: 76px;
+  font-size: 2rem;
+}
+
+/* ---- Buttons ---- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 99px;
+  padding: 8px 20px;
+  background: var(--sunken);
+  color: var(--text);
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.button:disabled {
+  opacity: 0.45;
+}
+
+.button-primary {
+  background: var(--accent);
+  color: var(--accent-on);
+}
+
+.button-danger {
+  background: var(--danger);
+  color: var(--danger-on);
+}
+
+.button-quiet.is-danger {
+  color: var(--danger);
+}
+
+.button-large {
+  width: 100%;
+  min-height: 54px;
+  font-size: 1.0625rem;
+}
+
+/* A word that can be tapped: the quiet way to something. */
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  padding: 0 10px;
+  background: none;
+  color: var(--accent-text);
+  font-weight: 650;
+}
+
+.icon-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text);
+}
+
+/* A square handle with an icon over a word, for a row of secondary actions. */
+.tile-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 62px;
+  border: 0;
+  border-radius: 16px;
+  /* "Überspringen" is one of three on a narrow screen, and stays one word. */
+  padding: 8px 2px;
+  background: var(--sunken);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 620;
+  line-height: 1.15;
+  text-align: center;
+}
+
+@media (hover: hover) {
+  .button:hover:not(:disabled) {
+    filter: brightness(0.96);
+  }
+
+  .icon-button:hover,
+  .text-button:hover {
+    background: var(--sunken);
+  }
+}
+
+/* ---- Fields ---- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+
+.field-label {
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 680;
+}
+
+/* Fields that are disabled together while they are being saved. It lays them
+   out as the form around it would. */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+
+/* A legend ignores the gap of its fieldset. */
+legend.field-label {
+  margin-bottom: 8px;
+}
+
+.field-input {
+  width: 100%;
+  min-height: 50px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 14px;
+  padding: 10px 14px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.field-input:focus-visible {
+  outline: 0;
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* An input with something in front of it shares one frame with it. */
+.field-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.field-box > .avatar {
+  margin-left: 10px;
+}
+
+.field-box > .field-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.field-box:focus-within {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.field-area {
+  min-height: 92px;
+  resize: vertical;
+  line-height: 1.4;
+  field-sizing: content;
+}
+
+.field-date {
+  /* iOS draws a date field as a centred pill unless told otherwise. */
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  text-align: left;
+}
+
+select.field-input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238d867b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+.field-hint {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.has-error > .field-input,
+.has-error > .field-box,
+.has-error .custom-interval-row input.field-input,
+.has-error .new-room-row .field-input {
+  border-color: var(--danger);
+}
+
+.banner {
+  border-radius: 14px;
+  padding: 12px 16px;
+  background: var(--overdue-soft);
+  color: var(--danger);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Choices: radio buttons in disguise ---- */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border: 1.5px solid var(--line);
+  border-radius: 99px;
+  padding: 0 16px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 560;
+  cursor: pointer;
+  user-select: none;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.chip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* An avatar in a chip sits closer to the edge than a letter would. */
+.chip:has(.avatar) {
+  padding-left: 8px;
+}
+
+.chip:has(input:checked),
+.chip.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 680;
+}
+
+.chip:has(input:focus-visible),
+.segment:has(input:focus-visible),
+.card-option:has(input:focus-visible) {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.chip-button {
+  font: inherit;
+  font-weight: 560;
+}
+
+/* One that adds something rather than choosing it. */
+.chip-add {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: none;
+}
+
+/* Two or three choices that fill the row. */
+.segmented {
+  display: flex;
+  gap: 4px;
+  border-radius: 99px;
+  padding: 4px;
+  background: var(--sunken);
+}
+
+.segment {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border-radius: 99px;
+  /* The label is centred; this only counts on a narrow screen. */
+  padding: 0 4px;
+  color: var(--muted);
+  font-weight: 620;
+  cursor: pointer;
+  user-select: none;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.segment:has(input:checked) {
+  background: var(--raised);
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgb(30 28 36 / 0.16);
+}
+
+/* Choices that need a sentence each. */
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card-option {
+  display: flex;
+  gap: 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  padding: 14px 16px 14px 14px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.card-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.card-option-mark {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.card-option:has(input:checked) .card-option-mark {
+  border: 7px solid var(--accent);
+  background: var(--accent-on);
+}
+
+.card-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.card-option-text b {
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 680;
+}
+
+.card-option:has(input:checked) .card-option-text {
+  color: var(--text);
+}
+
+/* ---- Switch and checkbox ---- */
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.switch-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.switch-text b {
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 680;
+}
+
+.switch {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 54px;
+  height: 32px;
+  margin: 6px 0;
+  border-radius: 99px;
+  background: var(--line-strong);
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.switch::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: transform 160ms ease;
+}
+
+.switch:checked {
+  background: var(--accent);
+}
+
+.switch:checked::before {
+  transform: translateX(22px);
+}
+
+.switch:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 4px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.checkbox::before {
+  content: "";
+  width: 12px;
+  height: 7px;
+  margin-top: -3px;
+  border-left: 2.6px solid var(--accent-on);
+  border-bottom: 2.6px solid var(--accent-on);
+  transform: rotate(-45deg) scale(0);
+  transition: transform 120ms ease;
+}
+
+.checkbox:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.checkbox:checked::before {
+  transform: rotate(-45deg) scale(1);
+}
+
+/* ---- Motion ---- */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Whoever asked the system for less motion gets every change at once. What
+   waits for an animation still waits, it just doesn't move. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

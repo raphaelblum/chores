@@ -1,0 +1,281 @@
+/* A list of tasks: the group with its heading, and the row with its tick.
+   Used by every screen that lists tasks. */
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 4px;
+  font-size: 1rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* A heading that folds its group. */
+.group-toggle {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  margin: -8px 0;
+  border: 0;
+  border-radius: 12px;
+  padding: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+}
+
+.group-toggle .icon {
+  margin-left: auto;
+  color: var(--muted);
+  transition: rotate 200ms ease;
+}
+
+.group-toggle[aria-expanded="true"] .icon {
+  rotate: 180deg;
+}
+
+/* Overdue is said in colour once, at the heading and at each row's date,
+   and nowhere else. */
+.group-overdue .group-head {
+  color: var(--overdue);
+}
+
+.group-overdue .count {
+  background: var(--overdue-soft);
+  color: var(--overdue);
+}
+
+.task-list {
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+
+/* ---- The row ---- */
+
+.task-row {
+  /* One grid row that can shrink to nothing: the way a row leaves. */
+  display: grid;
+  grid-template-rows: 1fr;
+  /* No fill mode: an animation that keeps hold of the opacity would stop the
+     transition that lets the row leave. */
+  animation: row-in 240ms ease;
+}
+
+.task-row-inner {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The line between two rows starts where the text does. */
+.task-row + .task-row .task-row-inner::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 58px;
+  right: 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  min-height: 68px;
+  border: 0;
+  padding: 0;
+  background: none;
+}
+
+.tick-ring {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  color: transparent;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+/* The check is drawn, not switched on. */
+.tick-ring .icon {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+}
+
+.tick:active .tick-ring {
+  transform: scale(0.88);
+  border-color: var(--accent);
+}
+
+.tick:focus-visible {
+  outline-offset: -6px;
+  border-radius: 50%;
+}
+
+.is-overdue .tick-ring {
+  border-color: var(--overdue);
+}
+
+.task-row-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 68px;
+  border: 0;
+  padding: 12px 14px 12px 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.task-row-main:focus-visible {
+  outline-offset: -3px;
+  border-radius: 14px;
+}
+
+.task-row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.task-row-title {
+  font-size: 1.0625rem;
+  font-weight: 620;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  /* Two lines are enough to tell tasks apart; the sheet shows the rest. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.task-row-meta {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.task-row-fact {
+  display: inline-block;
+}
+
+.is-overdue .task-row-due {
+  color: var(--overdue);
+  font-weight: 680;
+}
+
+.is-today .task-row-due {
+  color: var(--text);
+  font-weight: 680;
+}
+
+.task-row-who {
+  position: relative;
+  flex: none;
+  display: grid;
+}
+
+/* A small lock at the avatar: a personal task. */
+.task-row-personal {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* ---- Leaving: the tick fills, then the row folds away ---- */
+
+.task-row.is-leaving {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  /* Timed to end before the list is rearranged: LEAVE_MS in store.ts. */
+  transition: grid-template-rows 280ms ease 250ms, opacity 220ms ease 230ms;
+}
+
+/* Nothing to watch first when it wasn't ticked. */
+.task-row.is-leaving-gone {
+  transition-delay: 0ms, 0ms;
+}
+
+.is-leaving-done .tick-ring {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-on);
+  animation: tick-pop 300ms cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.is-leaving-done .tick-ring .icon {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 200ms ease 40ms;
+}
+
+.is-leaving-done .task-row-title {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  transition: color 200ms ease;
+}
+
+/* With less motion asked for, nothing folds: the ticked row stands still for
+   that moment, so that the tick is seen at all, and is then gone. */
+@media (prefers-reduced-motion: reduce) {
+  .task-row.is-leaving-done {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+@keyframes tick-pop {
+  40% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (hover: hover) {
+  .tick:hover .tick-ring {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .task-row-main:hover .task-row-title {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+  }
+}

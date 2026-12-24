@@ -1,0 +1,73 @@
+/* The settings: sections of a heading and a list to tap (`.menu-list` in
+   sheet.css), and the small sheets in which a value is changed. */
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-section > header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 4px;
+}
+
+/* A row with a single line. */
+.menu-item.settings-short {
+  min-height: 54px;
+}
+
+.settings-value {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.settings-add b,
+.menu-item.settings-add > .icon {
+  color: var(--accent-text);
+}
+
+.settings-broken {
+  color: var(--overdue);
+  font-weight: 680;
+}
+
+/* Something the whole section suffers from. */
+.settings-note {
+  display: flex;
+  gap: 12px;
+  border-radius: 16px;
+  padding: 14px 16px;
+  background: var(--sunken);
+}
+
+.settings-version {
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* ---- In a sheet ---- */
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-form > .fields {
+  margin-bottom: 4px;
+}
+
+.settings-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 4px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}

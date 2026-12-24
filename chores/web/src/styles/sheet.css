@@ -1,0 +1,321 @@
+/* What lies on top of a page: the bottom sheet (a centred dialog on a wide
+   screen), the page that covers everything (editor, settings), and the lists
+   of choices a sheet is usually made of. */
+
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+
+/* ---- Bottom sheet ---- */
+
+.sheet-back {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--scrim);
+  animation: fade-in 200ms ease;
+}
+
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: var(--column);
+  /* A toast over the sheet takes the upper edge; a tall sheet gives it up for
+     that moment (`--toast-above` is set by Toaster.tsx). */
+  max-height: calc(100% - 28px - env(safe-area-inset-top) - var(--toast-above, 0px));
+  transition: max-height 220ms ease;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 28px 28px 0 0;
+  padding: 0 16px calc(20px + env(safe-area-inset-bottom));
+  background: var(--sheet);
+  box-shadow: var(--shadow);
+  animation: sheet-in 280ms cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+
+.sheet:focus {
+  outline: 0;
+}
+
+.sheet > * {
+  flex: none;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding-top: 22px;
+}
+
+/* The handle that says "this came up from below". */
+.sheet-head::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  margin-left: -20px;
+  border-radius: 99px;
+  background: var(--line);
+}
+
+.sheet-heading {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 0 0 4px;
+}
+
+.sheet-title {
+  font-size: 1.5rem;
+  font-weight: 740;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.sheet-subtitle {
+  margin-top: 4px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.sheet-close {
+  margin-right: -4px;
+  background: var(--sunken);
+}
+
+.sheet-back-button {
+  margin-left: -10px;
+}
+
+/* The sheet's main actions: they stay at the lower edge while the rest
+   scrolls, so the thumb finds them where it is. */
+.sheet-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 -16px;
+  border-top: 1px solid var(--line);
+  padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+  background: var(--sheet);
+}
+
+.sheet:has(> .sheet-foot) {
+  padding-bottom: 0;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(48px);
+    opacity: 0;
+  }
+}
+
+/* ---- A question ---- */
+
+.confirm-text {
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+
+.confirm-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.confirm-actions .button {
+  width: 100%;
+  min-height: 52px;
+}
+
+/* ---- A list of things to tap ---- */
+
+.menu-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  border: 0;
+  padding: 10px 16px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+}
+
+.menu-list > .menu-item + .menu-item {
+  border-top: 1px solid var(--line);
+}
+
+/* One on its own, outside a list. */
+.sheet > .menu-item {
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.menu-item:focus-visible {
+  outline-offset: -3px;
+}
+
+.menu-item-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.menu-item-text b {
+  color: var(--text);
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.menu-item > .icon {
+  color: var(--muted);
+}
+
+.menu-item-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--sunken);
+}
+
+/* The one that is chosen wears its member's colour. */
+.menu-item.is-on {
+  background: var(--member-soft);
+}
+
+.menu-item.is-on > .icon {
+  color: var(--member-text);
+}
+
+/* ---- A page over everything ---- */
+
+.subpage {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  animation: subpage-in 240ms cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+
+.subpage:focus {
+  outline: 0;
+}
+
+.subpage-bar {
+  flex: none;
+  display: grid;
+  /* Both sides are the same width whatever stands in them, so the title is
+     in the middle of the screen; on a narrow one it gives way to the word
+     on the left. */
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+  padding: env(safe-area-inset-top) 6px 0;
+}
+
+.subpage-bar > :first-child {
+  justify-self: start;
+}
+
+.subpage-title {
+  min-width: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subpage-action {
+  justify-self: end;
+}
+
+.subpage-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.subpage-column {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: var(--column);
+  margin: 0 auto;
+  padding: 20px var(--page-x) 40px;
+}
+
+.subpage-foot {
+  flex: none;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.subpage-foot .subpage-column {
+  padding: 12px var(--page-x) calc(12px + env(safe-area-inset-bottom));
+}
+
+@keyframes subpage-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+/* ---- A wide screen: the sheet becomes a dialog ---- */
+
+@media (min-width: 640px) {
+  .sheet-back {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .sheet {
+    max-width: 480px;
+    /* Centred, so it gives up twice the toast's height to clear it at the top. */
+    max-height: min(100% - 2 * var(--toast-above, 0px), 760px);
+    border-radius: 28px;
+  }
+
+  .sheet-head::before {
+    display: none;
+  }
+
+  .sheet-head {
+    padding-top: 14px;
+  }
+}

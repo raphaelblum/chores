@@ -1,0 +1,303 @@
+/* The shell: header, the page of the active tab, the tab bar. And what floats
+   over any page: the "+" and the toast. */
+
+.shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: var(--column);
+  margin: 0 auto;
+  background: var(--bg);
+}
+
+.shell-head {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  /* As tall with a line above the title as without one, so the page doesn't
+     jump from tab to tab. */
+  min-height: calc(env(safe-area-inset-top) + var(--head-top) + 64px);
+  padding: calc(env(safe-area-inset-top) + var(--head-top)) var(--page-x) 10px;
+  --head-top: 14px;
+}
+
+.shell-heading {
+  min-width: 0;
+}
+
+.shell-overline {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 560;
+}
+
+/* The avatar is 40 px; the button around it is what the thumb hits. */
+.avatar-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 -4px -4px 0;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: none;
+}
+
+.shell-offline {
+  flex: none;
+  margin: 0 var(--page-x) 8px;
+  border-radius: 12px;
+  padding: 8px 14px;
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.shell-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* A page of a tab. It is at least as tall as the scroll box, so that the "+"
+   at its end finds the lower edge on a short list as well. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 100%;
+  padding: 6px var(--page-x) 20px;
+}
+
+/* ---- Tab bar ---- */
+
+.shell-tabs {
+  flex: none;
+  display: flex;
+  min-height: var(--tab-bar);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.shell-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 0;
+  border-radius: 14px;
+  padding: 2px 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 620;
+}
+
+.shell-tab-icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 30px;
+  border-radius: 99px;
+  transition: background 160ms ease;
+}
+
+.shell-tab.is-on {
+  color: var(--accent-text);
+  font-weight: 720;
+}
+
+.shell-tab.is-on .shell-tab-icon {
+  background: var(--accent-soft);
+}
+
+/* ---- The "+" ---- */
+
+.add-button {
+  /* Stays at the lower edge of the scroll box while the page moves under it. */
+  position: sticky;
+  bottom: 16px;
+  z-index: 2;
+  flex: none;
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 60px;
+  height: 60px;
+  margin-top: auto;
+  border: 0;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--accent-on);
+  font-weight: 680;
+  box-shadow: var(--shadow);
+  transition: transform 160ms ease, translate 220ms ease;
+}
+
+.add-button-wide {
+  width: auto;
+  padding: 0 24px 0 18px;
+}
+
+.add-button:active {
+  transform: scale(0.94);
+}
+
+/* The toast takes the lower edge for a moment; the "+" makes room. The toast
+   says how tall it is (Toaster.tsx). */
+:root[style*="--toast-below"] .add-button {
+  translate: 0 calc(-8px - var(--toast-below));
+}
+
+/* ---- Toast ---- */
+
+.toaster {
+  position: fixed;
+  z-index: 100;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom) + 12px);
+  display: flex;
+  justify-content: center;
+  padding: 0 12px;
+  pointer-events: none;
+}
+
+/* Over a sheet the lower edge is where its buttons are. */
+.toaster.is-raised {
+  top: calc(env(safe-area-inset-top) + 10px);
+  bottom: auto;
+}
+
+/* Over a page the upper edge is where the way out is ("Abbrechen", the arrow). */
+:root:has(.subpage:not([inert])) .toaster.is-raised {
+  top: calc(env(safe-area-inset-top) + 56px + 10px);
+}
+
+.toast {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, var(--column) - 24px);
+  min-height: 56px;
+  border-radius: 18px;
+  padding: 8px 8px 8px 18px;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  pointer-events: auto;
+  animation: toast-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+.toaster.is-raised .toast {
+  animation-name: toast-in-raised;
+}
+
+.toast-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}
+
+/* A long title is cut rather than letting the toast grow over the list. */
+.toast-text b,
+.toast-text span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.toast-text b {
+  font-weight: 650;
+  line-height: 1.25;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.toast-text span {
+  font-size: 0.875rem;
+  opacity: 0.72;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.toast-action {
+  flex: none;
+  min-height: 44px;
+  border: 0;
+  border-radius: 99px;
+  padding: 0 16px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  color: inherit;
+  font-weight: 700;
+}
+
+.toast-action:focus-visible {
+  outline-color: currentColor;
+}
+
+/* How long "Rückgängig" is still on offer. */
+.toast-timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: currentColor;
+  opacity: 0.35;
+  transform-origin: left;
+  animation: toast-timer linear forwards;
+}
+
+.toast-error {
+  background: var(--danger);
+  color: var(--danger-on);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+@keyframes toast-in-raised {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.97);
+  }
+}
+
+@keyframes toast-timer {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ---- A desktop window: the phone's column, centred ---- */
+
+@media (min-width: 640px) {
+  .shell {
+    box-shadow: 0 0 0 1px var(--line);
+  }
+
+  .shell-head {
+    --head-top: 28px;
+  }
+}

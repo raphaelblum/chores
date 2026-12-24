@@ -1,0 +1,182 @@
+/* The task's sheet: when it is due, its note, what it carries, its history,
+   and the steps "Erledigt am …" and "Verschieben". */
+
+.due-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 18px;
+  padding: 14px 16px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.due-card b {
+  color: var(--text);
+  font-size: 1.1875rem;
+  font-weight: 720;
+  line-height: 1.2;
+}
+
+.due-card.is-overdue {
+  background: var(--overdue-soft);
+  box-shadow: none;
+}
+
+.due-card.is-overdue b {
+  color: var(--overdue);
+}
+
+.due-card.is-today {
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+
+.due-card.is-overdue,
+.due-card.is-today {
+  color: var(--text);
+}
+
+/* The how-to, as it was typed: its line breaks are part of it. */
+.task-note {
+  border-left: 3px solid var(--line-strong);
+  padding: 2px 4px 2px 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+}
+
+.facts > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.facts dt {
+  flex: none;
+  color: var(--muted);
+}
+
+.facts dd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.facts dd small {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.facts-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.task-manage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* ---- History ---- */
+
+.task-history {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.task-history h3 {
+  padding: 0 4px;
+}
+
+.task-history .quiet {
+  padding: 0 4px;
+}
+
+.history-list {
+  align-self: stretch;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.history-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 4px 6px 4px 14px;
+}
+
+.history-line + .history-line {
+  border-top: 1px solid var(--line);
+}
+
+.history-text {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.history-text b {
+  display: inline-block;
+  font-weight: 620;
+}
+
+.history-text b::first-letter {
+  text-transform: uppercase;
+}
+
+.history-line.is-skipped .history-text {
+  color: var(--muted);
+}
+
+.history-line .avatar:empty {
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  background: none;
+}
+
+/* ---- The secondary actions, next to each other under "Erledigt" ---- */
+
+.task-more {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+
+/* ---- "Erledigt am …" and "Verschieben": a day to pick ---- */
+
+.pick-day-other {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pick-day .quiet {
+  padding: 0 4px;
+}

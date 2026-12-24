@@ -1,0 +1,77 @@
+/* The history (tab "Verlauf"): days with their entries. The day's heading is
+   that of a group of tasks (tasks.css). */
+
+.history-day {
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.history-entry {
+  position: relative;
+  display: flex;
+  /* On a narrow screen "Rückgängig" goes below, so the title keeps its room. */
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 12px;
+  min-height: 64px;
+  padding: 10px 6px 10px 14px;
+}
+
+/* The line between two entries starts where the text does. */
+.history-entry + .history-entry::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 58px;
+  right: 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.history-entry-text {
+  flex: 1 1 130px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.history-entry-text b {
+  color: var(--text);
+  font-size: 1.0625rem;
+  font-weight: 620;
+  line-height: 1.25;
+}
+
+/* Skipped is not done: the title steps back. */
+.history-entry.is-skipped b {
+  color: var(--muted);
+  font-weight: 560;
+}
+
+.history-entry .text-button:disabled {
+  opacity: 0.45;
+}
+
+.history-older {
+  align-self: center;
+}
+
+/* Only shows up when the server takes its time. */
+.history-waiting {
+  padding: 28px 16px;
+  color: var(--muted);
+  text-align: center;
+  animation: fade-in 400ms ease 600ms both;
+}
+
+.nothing .button {
+  align-self: center;
+  margin-top: 10px;
+}
