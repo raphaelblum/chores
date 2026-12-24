@@ -26,6 +26,10 @@ Status: open
 - [Pick the TypeScript runtime and storage for the add-on](issues/01-pick-the-typescript-runtime-and-storage.md): **Node.js LTS + SQLite via `node:sqlite`**. Runs TypeScript without a build step on the server and needs a cold backup (or a snapshot step) for the SQLite file.
 - [Find how an add-on pushes a notification to one phone](issues/02-find-how-an-add-on-pushes-to-one-phone.md): `homeassistant_api` + Supervisor token, then call `notify.mobile_app_<device>`. Phones are listed via `/api/services`, and a tap opens the add-on panel (not a specific task).
 
+## Built ahead of the map (2026-12-24)
+
+The user asked for v1 to be built in one go before the open tickets were grilled. The agent wrote [`SPEC.md`](../../SPEC.md) and the app in `chores/` against provisional answers to tickets 03 to 07 and to the items below. Each of those tickets carries its provisional answer as a comment and stays open until the user confirms or changes it; changing an answer means changing the spec and the app.
+
 ## Not yet specified
 
 - **Seed tasks:** whether v1 ships with a starter list of typical maintenance tasks to pick from, and which ones. Depends on what a task carries.
