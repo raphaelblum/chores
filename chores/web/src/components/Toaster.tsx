@@ -27,6 +27,24 @@ export function Toaster(props: { toast: Toast | null; onDismiss: (id: number) =>
     return () => clearTimeout(timer);
   }, [toast, onDismiss]);
 
+  // With a keyboard, "Rückgängig" is the key combination it always is: after
+  // a tick the focus is nowhere near the toast. A field keeps the combination
+  // for what was typed in it.
+  useEffect(() => {
+    const action = toast?.action;
+    if (!toast || !action) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "z" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+      const at = event.target as HTMLElement | null;
+      if (at?.closest("input, textarea, select, [contenteditable]")) return;
+      event.preventDefault();
+      onDismiss(toast.id);
+      action.run();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toast, onDismiss]);
+
   // Whoever opens a sheet has moved on: a toast from before would only lie
   // on the sheet's title. One that appears while the sheet is open stays.
   const wasRaised = useRef(raised);

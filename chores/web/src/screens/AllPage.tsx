@@ -1,12 +1,17 @@
 // The overview (tab "Alle", SPEC "Screens" 5): every open task the member may
 // see, grouped by room, with its interval, its next due date and when it was
 // last done. The search field filters while it is being typed in.
+//
+// A window with room for it shows the rooms in two columns that read like a
+// newspaper's: down the left one, then down the right one.
 import { useId, useRef, useState } from "react";
 import { useApp } from "../AppContext.tsx";
+import { PageTools } from "../AppShell.tsx";
 import { AddButton } from "../components/AddButton.tsx";
 import { Icon } from "../components/icons.tsx";
 import { OthersTasks, useShowOther } from "../components/OthersTasks.tsx";
 import { TaskRow } from "../components/TaskRow.tsx";
+import { settleColumns, useColumns, useWide, type Placement } from "../layout.ts";
 import { groupByRoom, searchTasks, shownTasks, type RoomGroup } from "../tasks.ts";
 
 export function AllPage() {
@@ -14,6 +19,25 @@ export function AllPage() {
   const { state, me } = app;
   const [query, setQuery] = useState("");
   const [showOther, setShowOther] = useShowOther();
+  const wide = useWide();
+  const columns = useColumns();
+
+  const shown = shownTasks(state.tasks, { activeId: me.id, filter: "all", showOther });
+  const found = searchTasks(shown, state.rooms, query);
+  const groups = groupByRoom(found, state.rooms);
+
+  // Which column a room stands in is settled once for what the member asked
+  // to see, not with every tick: a room must not jump to the other side
+  // because a row left it, or a room next to it.
+  const [placed, setPlaced] = useState<Placement<RoomKey> | null>(null);
+  const placement = settleColumns(
+    placed,
+    // A room is its heading and its rows.
+    groups.map((group) => ({ key: roomKey(group), height: group.tasks.length + 1 })),
+    columns,
+    JSON.stringify([columns, query.trim(), showOther]),
+  );
+  if (placement !== placed) setPlaced(placement);
 
   if (state.tasks.length === 0) {
     return (
@@ -25,21 +49,29 @@ export function AllPage() {
             Anfang findest du unter „Fällig“.
           </p>
         </section>
-        <AddButton label="Neue Aufgabe" onClick={() => app.openEditor()} />
+        {/* A wide window has the same button in its bar. */}
+        {!wide && <AddButton label="Neue Aufgabe" onClick={() => app.openEditor()} />}
       </div>
     );
   }
 
-  const shown = shownTasks(state.tasks, { activeId: me.id, filter: "all", showOther });
-  const found = searchTasks(shown, state.rooms, query);
+  const search = shown.length > 0 && <SearchField value={query} onChange={setQuery} />;
 
   return (
     <div className="page">
-      {shown.length > 0 && <SearchField value={query} onChange={setQuery} />}
+      {wide ? <PageTools>{search}</PageTools> : search}
 
-      {groupByRoom(found, state.rooms).map((group) => (
-        <RoomSection key={group.room?.id ?? "none"} group={group} />
-      ))}
+      <div className="page-columns">
+        {Array.from({ length: columns }, (_, column) => (
+          <div key={column} className="page-column">
+            {groups
+              .filter((group) => placement.columnOf.get(roomKey(group)) === column)
+              .map((group) => (
+                <RoomSection key={roomKey(group)} group={group} />
+              ))}
+          </div>
+        ))}
+      </div>
 
       {found.length === 0 && (
         <section className="nothing" role="status">
@@ -59,6 +91,9 @@ export function AllPage() {
     </div>
   );
 }
+
+type RoomKey = number | "none";
+const roomKey = (group: RoomGroup): RoomKey => group.room?.id ?? "none";
 
 function SearchField(props: { value: string; onChange: (value: string) => void }) {
   const { value, onChange } = props;

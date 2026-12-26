@@ -1,6 +1,6 @@
 // A task as a list shows it: a large tick to complete it, the title, when it
 // is due, the interval, the room and who it is assigned to. Tapping the row
-// (anywhere but the tick) opens the task.
+// (anywhere but the buttons) opens the task.
 import { Fragment } from "react";
 import type { IsoDate, Task } from "../../../shared/api.ts";
 import { dueStatus } from "../../../shared/schedule.ts";
@@ -28,6 +28,8 @@ export function TaskRow(props: {
   task: Task;
   onOpen: (task: Task) => void;
   onComplete: (task: Task) => void;
+  /** Adds the button "Morgen", for a task that is due and won't be done today. */
+  onTomorrow?: (task: Task) => void;
   /** Plays the row's way out: `app.leaving.get(task.id)`. */
   leaving?: Leaving;
   /** For a list that is grouped by room already. */
@@ -94,6 +96,16 @@ export function TaskRow(props: {
             )}
           </span>
         </button>
+        {props.onTomorrow && (
+          <button
+            type="button"
+            className="task-row-tomorrow"
+            aria-label={`„${task.title}“ auf morgen verschieben`}
+            onClick={() => props.onTomorrow?.(task)}
+          >
+            <span>Morgen</span>
+          </button>
+        )}
       </div>
     </li>
   );

@@ -31,6 +31,8 @@
   --line-strong: #8d867b;
   --scrim: rgb(30 28 36 / 0.45);
   --shadow: 0 8px 28px rgb(30 28 36 / 0.14), 0 2px 6px rgb(30 28 36 / 0.08);
+  /* Laid over whatever the mouse is on. */
+  --hover: color-mix(in srgb, var(--text) 5%, transparent);
 
   /* Overdue, and everything that destroys */
   --overdue: #b23a1c;
@@ -406,13 +408,30 @@ h3 {
 }
 
 @media (hover: hover) {
-  .button:hover:not(:disabled) {
-    filter: brightness(0.96);
+  /* A veil of the button's own ink: it darkens a light button and lightens a
+     dark one, so it shows on every fill in both themes. */
+  .button:hover:not(:disabled),
+  .tile-button:hover {
+    background-image: linear-gradient(var(--veil), var(--veil));
+    --veil: color-mix(in srgb, currentColor 10%, transparent);
   }
 
   .icon-button:hover,
-  .text-button:hover {
-    background: var(--sunken);
+  .text-button:hover:not(:disabled) {
+    background-color: var(--sunken);
+  }
+
+  .chip:not(:has(input:checked), .is-on):hover,
+  .card-option:not(:has(input:checked)):hover {
+    border-color: var(--line-strong);
+  }
+
+  .segment:not(:has(input:checked)):hover {
+    color: var(--text);
+  }
+
+  .check-row:hover .checkbox:not(:checked) {
+    border-color: var(--accent);
   }
 }
 

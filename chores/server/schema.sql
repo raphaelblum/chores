@@ -93,8 +93,8 @@ CREATE TABLE IF NOT EXISTS completions (
 
 CREATE INDEX IF NOT EXISTS idx_completions_task ON completions(task_id, id);
 
--- Which reminder went to whom; nothing else keeps a task from being announced
--- again on the next pass, a minute later. The due date is part of the key, so a
+-- Which reminder went to whom; a task that isn't in here yet makes the phone
+-- ring at once instead of with the next repeat. The due date is part of the key, so a
 -- postponed occurrence is a new one and reminds again, and a task that is
 -- open to both members is tracked per member.
 CREATE TABLE IF NOT EXISTS reminders (
@@ -103,6 +103,20 @@ CREATE TABLE IF NOT EXISTS reminders (
   due_on    TEXT    NOT NULL,
   sent_at   TEXT    NOT NULL,
   PRIMARY KEY (task_id, member_id, due_on)
+);
+
+-- The card with the due tasks that is on a member's phone, as far as the app
+-- knows: the phone doesn't tell when it is swiped away. No row, no card.
+CREATE TABLE IF NOT EXISTS cards (
+  member_id INTEGER PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,
+  -- The phone it was sent to; the member may have linked another one since.
+  service   TEXT    NOT NULL,
+  -- What Home Assistant updates and removes it by.
+  tag       TEXT    NOT NULL,
+  message   TEXT    NOT NULL,
+  -- When it was last sent as a new card, ISO timestamp in UTC; the repeat
+  -- counts from here.
+  sent_at   TEXT    NOT NULL
 );
 
 -- Single values: `reminder_time` (HH:MM) and `rooms_seeded` (set once the

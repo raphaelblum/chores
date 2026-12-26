@@ -551,6 +551,23 @@ test("postponing sends the occurrence shown and the new date", async () => {
   assert.equal(store.get().toast?.detail, "Fällig morgen");
 });
 
+test("a postponement can be taken back, to the date from before", async () => {
+  const sent: unknown[] = [];
+  const store = await loaded({
+    postponeTask: async (_id, input) => {
+      sent.push(input);
+      return stateWith({ tasks: [{ ...TASK, dueOn: input.to }] });
+    },
+  });
+  await store.actions.postponeTask(TASK, "2027-05-11");
+  assert.equal(store.get().toast?.action?.label, "Rückgängig");
+  store.get().toast!.action!.run();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(sent[1], { dueOn: "2027-05-11", lastEntryId: 30, to: "2027-05-08", undo: true });
+  assert.equal(store.get().state?.tasks[0]?.dueOn, "2027-05-08");
+  assert.equal(store.get().toast?.text, "Zurückgenommen: Bad putzen");
+});
+
 test("a task without a date is not postponed but scheduled", async () => {
   const someday = {
     ...TASK,

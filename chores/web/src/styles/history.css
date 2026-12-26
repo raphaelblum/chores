@@ -63,6 +63,33 @@
   align-self: center;
 }
 
+/* ---- A window with room for two columns: an entry is one line ----
+
+   Title, what happened and "Rückgängig" stand in columns of their own, like
+   the rows of a table, so a day takes half the height. */
+
+.has-columns .history-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 5fr) minmax(0, 4fr) minmax(112px, auto);
+  gap: 0 14px;
+  justify-content: stretch;
+  min-height: 56px;
+  padding-block: 6px;
+}
+
+/* The text's two lines become two cells of the row. */
+.has-columns .history-entry-text {
+  display: contents;
+}
+
+.has-columns .history-entry-text > span {
+  font-size: 0.9375rem;
+}
+
+.has-columns .history-entry .text-button {
+  justify-self: end;
+}
+
 /* Only shows up when the server takes its time. */
 .history-waiting {
   padding: 28px 16px;

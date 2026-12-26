@@ -76,6 +76,7 @@
   display: flex;
   min-height: 0;
   overflow: hidden;
+  transition: background 120ms ease;
 }
 
 /* The line between two rows starts where the text does. */
@@ -198,6 +199,34 @@
   display: grid;
 }
 
+/* "Morgen": a small pill in a target that is as high as the row. */
+.task-row-tomorrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0 14px 0 0;
+  background: none;
+  color: var(--accent-text);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.task-row-tomorrow span {
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: var(--accent-soft);
+}
+
+.task-row-tomorrow:active span {
+  transform: scale(0.95);
+}
+
+.task-row-tomorrow:focus-visible {
+  outline-offset: -3px;
+  border-radius: 14px;
+}
+
 /* A small lock at the avatar: a personal task. */
 .task-row-personal {
   position: absolute;
@@ -273,9 +302,16 @@
     background: var(--accent-soft);
   }
 
-  .task-row-main:hover .task-row-title {
-    text-decoration: underline;
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 3px;
+  .task-row-tomorrow:hover span {
+    box-shadow: inset 0 0 0 1.5px var(--accent-text);
+  }
+
+  /* The whole row answers, the tick included: it belongs to the same task. */
+  .task-row-inner:has(.task-row-main:hover) {
+    background: var(--hover);
+  }
+
+  .group-toggle:hover .icon {
+    color: var(--text);
   }
 }

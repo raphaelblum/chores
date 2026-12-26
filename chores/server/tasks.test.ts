@@ -218,6 +218,18 @@ test("a fixed task pulled forward and done doesn't come back for the same date",
   assert.deepEqual(days(), ["2027-06-30", "2027-06-30"]);
 });
 
+test("only taking a postponement back may lead to a day that has passed", () => {
+  const { db } = household();
+  const { id } = addTask(db, clock, taskInput({ dueOn: "2027-05-07", schedule: "fixed" }));
+  postponeTask(db, clock, id, { dueOn: "2027-05-07", to: "2027-05-11" });
+  const back = { dueOn: "2027-05-11", to: "2027-05-07" };
+  assert.equal(refusal(() => postponeTask(db, clock, id, back)).status, 422);
+  postponeTask(db, clock, id, { ...back, undo: true });
+  assert.deepEqual([get(db, id)!.dueOn, get(db, id)!.scheduledOn], ["2027-05-07", "2027-05-07"]);
+  // Somebody has moved it since: nothing to take back any more.
+  assert.equal(refusal(() => postponeTask(db, clock, id, { ...back, undo: true })).status, 409);
+});
+
 test("the scheduled day follows the due date after a restart and for a one-off task", () => {
   const { db, anna } = household();
   const days = (id: number) => [get(db, id)!.dueOn, get(db, id)!.scheduledOn];

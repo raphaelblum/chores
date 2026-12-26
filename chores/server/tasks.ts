@@ -284,7 +284,9 @@ export function postponeTask(
     requireSameOccurrence(db, task, input);
     const problem =
       dayProblem(input.to) ??
-      (input.to < clock.today() ? "Das Datum darf nicht in der Vergangenheit liegen." : null);
+      (input.to < clock.today() && input.undo !== true
+        ? "Das Datum darf nicht in der Vergangenheit liegen."
+        : null);
     if (problem) refuseInvalid({ to: problem });
     db.prepare("UPDATE tasks SET due_on = ?, scheduled_on = ?, changed_at = ? WHERE id = ?").run(
       input.to,

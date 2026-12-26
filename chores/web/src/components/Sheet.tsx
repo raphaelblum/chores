@@ -4,7 +4,7 @@
 //
 // It renders into <body>, above the shell, so it can be opened from anywhere:
 // a page just renders `<Sheet>` while its own state says it is open.
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLayer } from "../layers.ts";
 import { Icon } from "./icons.tsx";
@@ -77,6 +77,28 @@ export function useFocusInside(box: { current: HTMLElement | null }): void {
   }, [box]);
 }
 
+/**
+ * Tells a click beside a dialog, for the element that fills the screen around
+ * it. The click has to start and end there: marking a text and letting go
+ * outside is no wish to leave, and neither is pressing outside and thinking
+ * better of it over the dialog.
+ */
+export function useClickBeside(leave: () => void) {
+  const beside = useRef(false);
+  const own = (event: MouseEvent | PointerEvent) => event.target === event.currentTarget;
+  return {
+    onPointerDown: (event: PointerEvent) => {
+      beside.current = own(event);
+    },
+    onPointerUp: (event: PointerEvent) => {
+      beside.current &&= own(event);
+    },
+    onClick: (event: MouseEvent) => {
+      if (beside.current && own(event)) leave();
+    },
+  };
+}
+
 export function Sheet(props: {
   /** Names the dialog and stands on top of it. */
   title: string;
@@ -97,22 +119,10 @@ export function Sheet(props: {
   const box = useRef<HTMLDivElement>(null);
   const top = useLayer(onBack ?? onClose);
   useFocusInside(box);
-
-  // A tap beside the sheet has to start and end there: marking a text and
-  // letting go outside is no wish to leave.
-  const beside = useRef(false);
+  const beside = useClickBeside(onClose);
 
   return createPortal(
-    <div
-      className="layer sheet-back"
-      inert={!top}
-      onPointerDown={(event) => {
-        beside.current = event.target === event.currentTarget;
-      }}
-      onClick={(event) => {
-        if (beside.current && event.target === event.currentTarget) onClose();
-      }}
-    >
+    <div className="layer sheet-back" inert={!top} {...beside}>
       <div
         className={`sheet ${className}`}
         role="dialog"

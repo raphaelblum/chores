@@ -21,3 +21,7 @@ Not grilled yet. The user asked for v1 to be built in one go, so the agent picke
 - Each member links one phone in the app's settings (from Home Assistant's `notify.mobile_app_*` actions), with a test button.
 - Tapping opens the Chores panel, not the task.
 - See SPEC "Reminders".
+
+### Changed with the user (2026-12-26)
+
+The user wants a reminder that stays until the task is done and only goes away when it is deliberately swiped away; both phones are iPhones. One card per member (a Live Activity) replaces the single announcement: it follows what gets done, and comes back every 3 hours until 21:00 while something is open. The rest of the provisional answer stands. See SPEC "Reminders".

@@ -7,6 +7,7 @@ import type { Member } from "../../shared/api.ts";
 import { AppContext, type App as AppValue, type EditorStart } from "./AppContext.tsx";
 import { AppShell, type Tab } from "./AppShell.tsx";
 import { MembersContext } from "./components/Avatar.tsx";
+import { BrandMark } from "./components/BrandMark.tsx";
 import { Toaster } from "./components/Toaster.tsx";
 import { fullDayLabel } from "./format.ts";
 import { AllPage } from "./screens/AllPage.tsx";
@@ -14,7 +15,7 @@ import { DuePage } from "./screens/DuePage.tsx";
 import { HistoryPage } from "./screens/HistoryPage.tsx";
 import { MemberMenu, MemberPicker } from "./screens/MemberPicker.tsx";
 import { SettingsPage } from "./screens/SettingsPage.tsx";
-import { BrandMark, Setup } from "./screens/Setup.tsx";
+import { Setup } from "./screens/Setup.tsx";
 import { TaskEditor } from "./screens/TaskEditor.tsx";
 import { TaskSheet } from "./screens/TaskSheet.tsx";
 import { activeMember, createStore, startSync, type Snapshot } from "./store.ts";
@@ -118,6 +119,7 @@ function Household(props: { snapshot: Snapshot; me: Member }) {
         onTab={setTab}
         me={me}
         onAvatar={() => setMenu(true)}
+        onAdd={() => setEditor({})}
         overline={tab === "due" ? fullDayLabel(state.today) : undefined}
         offline={snapshot.offline}
       >

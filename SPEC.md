@@ -52,7 +52,7 @@ The history of completions (when, by whom) is kept for every task.
   - **Fixed** (_fester Termin_): due dates lie on a fixed grid, one interval apart, counted from the first due date ("jeden Montag", "jeden 1. März"). The next due date is the first grid date after both the day it was done and the day it was scheduled for (the due date before any postponing). So three missed Mondays don't pile up, and a task done on Sunday for Monday is next due the Monday after. A monthly grid on the 31st uses the last day of shorter months and returns to the 31st.
 - **Completing on another day:** a task can be recorded as done on an earlier day ("gestern", or a date), never on a future one.
 - **Skip** (_Überspringen_, recurring only): moves on to the next occurrence as if the task had been done today or, when it is not due yet, on its due date, so skipping never brings a task forward. It is recorded in the history as skipped, not done.
-- **Postpone** (_Verschieben_): gives the open occurrence a new due date (morgen, in 3 Tagen, in einer Woche, or a date). The schedule is untouched: a fixed task returns to its grid afterwards, also when it was pulled forward (moved from the 31st to the 27th and done then, it is next due on the 31st of the following month).
+- **Postpone** (_Verschieben_): gives the open occurrence a new due date (morgen, in 3 Tagen, in einer Woche, or a date). The schedule is untouched: a fixed task returns to its grid afterwards, also when it was pulled forward (moved from the 31st to the 27th and done then, it is next due on the 31st of the following month). Right afterwards it can be taken back ("Rückgängig"), also to a date that has passed.
 - **Editing** the due date, interval or schedule in the editor restarts the schedule from the new due date.
 - Completing a **one-off** task closes it: it leaves the lists and stays in the history.
 - **Undo:** the latest history entry of a task can be taken back. That removes the entry and restores the due date the occurrence had (a closed one-off task is open again). It is only possible while the task still has the due date the entry gave it (a one-off task: is still closed), not after the due date was edited or postponed.
@@ -63,20 +63,33 @@ The exact rules are `chores/shared/schedule.ts` with its tests.
 ## Reminders _(provisional, ticket 07)_
 
 - Each member links **one phone** in the settings, picked from the phones Home Assistant can push to (the `notify.mobile_app_*` actions). A "Test senden" button sends a test notification.
-- From the **reminder time** on (one household setting, default 08:00), each member with a linked phone gets a notification listing the tasks that newly fall due for them: tasks due today or earlier that they have not been reminded of for that due date, with `remind` on, assigned to them or to either member. Normally that is **one notification in the morning** with everything that falls due that day. A task that is added or moved to today later in the day is announced a few minutes later, in a notification of its own: the app waits until none of the tasks to announce has been changed for three minutes, so a burst of new tasks (setting the app up, planning the day) arrives as one notification rather than a dozen. Before the reminder time, and without such a task, nothing is sent.
-- Every occurrence is announced once per member. A postponed occurrence has a new due date and is announced again on that day. A task that stays overdue is not announced again; a notification for other tasks only adds a line with how many other tasks are still overdue.
-- If the app was not running at the reminder time, or a member links their phone later, whatever is due and not yet announced goes out as soon as that is the case.
-- Tapping the notification opens the Chores panel (not a specific task).
+- From the **reminder time** on (one household setting, default 08:00), each member with a linked phone has **one card** on the lock screen with everything that is due for them: open tasks due today or earlier, with `remind` on, assigned to them or to either member. The card is a Live Activity of the companion app (`live_update`): neither a tap nor "clear all" removes it, only swiping away that very card. _(Decided with the user on 2026-12-26; both use iPhones.)_
+- The card follows what gets done, without a sound, within a minute. When nothing is left it is removed, at any time of day.
+- As long as something is open, the card **comes back every 3 hours** with a sound, swiped away or not, but not from 21:00 on. The next morning it comes back at the reminder time.
+- A task that newly falls due after that (added or moved to today) brings the card back at once, also after 21:00. The app waits until none of the new tasks has been changed for three minutes, so a burst of new tasks (setting the app up, planning the day) makes one sound rather than a dozen. A postponed occurrence has a new due date and counts as new on that day.
+- Before the reminder time nothing is sent; the card can only be removed.
+- "Comes back" means the old card is ended and a new one is started under a new `tag`. An update isn't enough: iOS ends a card after 8 hours at most, and Home Assistant may not hear of that or of a swipe, and would go on updating a card that is gone. It never tells the app either, so a card that was swiped away can also reappear when a task on it is done.
+- If the app was not running at the reminder time, or a member links their phone later, the card goes out as soon as that is the case. When a member links another phone or unlinks theirs, the card is removed from the old one.
+- Live Activities need iOS 17.2 and Home Assistant 2026.7. Anything older shows an ordinary notification.
+- Tapping the card opens the Chores panel (not a specific task).
 - If Home Assistant no longer knows a linked phone (HTTP 400), the link is marked as broken and the settings ask to link it again. Other failures are retried later the same day.
 - A 400 only counts as a broken link when Home Assistant reports that it is running (`state` in its config); while it is still starting, it is a failure like any other and is retried.
-- Wording: title `Heute fällig` (one task) or `Heute fällig: 3 Aufgaben`; the message lists the task titles. Tasks that were already due earlier come as `Überfällig: …`. Last line, when it applies: `Außerdem noch offen: 2 überfällige Aufgaben`.
+- Wording: title `Zu erledigen`, in the corner the number of tasks, below it the titles, at most four and then `und 3 weitere`. With overdue tasks there are two lines: `Überfällig: …` and `Heute: …`.
 
 ## Screens
 
 Phone first; a bottom tab bar with three areas and the settings behind the member's avatar in the header. German UI, light and dark following the device.
 
+A wider window (a tablet, the desktop browser) shows the same screens laid out for its width:
+
+- From 720 px the tabs, "Neue Aufgabe" and the avatar with the member's name stand in a bar at the top instead of the tab bar and the "+". The bar, the title and the page share one width, so everything lines up on every tab. Where the bar is too narrow for all its words, they give way in turn: the name, the app's name, the words of "Neue Aufgabe".
+- From 900 px a page has two columns. _Fällig_: what is due now (Überfällig, Heute) on the left, what comes later on the right. _Alle_: the rooms, down the left column and then the right one, split where the two are most alike in height. _Verlauf_: one line per entry.
+- A page is laid out by the width of the window alone, never by what is on it: a search that finds less, or a filter, must not move the title or the field being typed in. A room keeps its column while it has tasks.
+- The task sheet, the editor and the settings open as dialogs over the page (editor and settings from 720 × 480 px); the avatar's menu drops from the avatar.
+- With a keyboard, Page Up/Down scroll the page, Escape closes what lies on top, and Ctrl+Z takes back what a toast offers to take back.
+
 1. **Setup** ("Wer wohnt hier?") on the very first start, then **"Wer bist du?"** on every device that has not picked a member.
-2. **Start screen** (tab _Fällig_): what to do now and soon. Groups: Überfällig, Heute, Diese Woche (the next 7 days), Später (collapsed), Irgendwann (one-off tasks without a date). Each row has a large tick to complete, the title, when it is due, the interval, the room and the assignee. Filter: Alle / Meine, and the checkbox for the other member's personal tasks. Completing shows a toast with "Rückgängig". A "+" button adds a task. When there are no tasks at all, the screen offers **suggestions** (typical maintenance tasks) to start from; afterwards they stay available in a folded group at the end of the list until the member dismisses them.
+2. **Start screen** (tab _Fällig_): what to do now and soon. Groups: Überfällig, Heute, Diese Woche (the next 7 days), Später (collapsed), Irgendwann (one-off tasks without a date). Each row has a large tick to complete, the title, when it is due, the interval, the room and the assignee. An overdue task and one due today also have a button "Morgen" that postpones it to tomorrow with one tap; the reminder's card can't have buttons, but a tap on it leads here. Filter: Alle / Meine, and the checkbox for the other member's personal tasks. Completing shows a toast with "Rückgängig". A "+" button adds a task. When there are no tasks at all, the screen offers **suggestions** (typical maintenance tasks) to start from; afterwards they stay available in a folded group at the end of the list until the member dismisses them.
 3. **Task sheet** (tap a row): note, due date, interval, assignee, last time done, the task's history, and the actions Erledigt, Erledigt am …, Verschieben, Überspringen, Bearbeiten, Löschen.
 4. **Editor** (new and edit): all fields from "Tasks", with validation messages in German.
 5. **All tasks** (tab _Alle_): every open task grouped by room, with interval, next due date and when it was last done. A search field.
@@ -139,6 +152,6 @@ Like the sister projects: this repository is an add-on repository. In Home Assis
 
 - Statistics and fairness tracking, automatic rotation of assignees, more than two members.
 - Login, privacy between the members, Home Assistant user accounts.
-- Several reminders per task, a reminder time per task or per member, repeating reminders for overdue tasks, and sparing a member the notification for a task they have just entered themselves.
+- Several reminders per task, a reminder time per task or per member, and sparing a member the notification for a task they have just entered themselves.
 - Opening a specific task from a notification.
 - Pausing a task, sub-tasks, attachments.

@@ -1,5 +1,6 @@
-/* The shell: header, the page of the active tab, the tab bar. And what floats
-   over any page: the "+" and the toast. */
+/* The shell: the page's title, the page of the active tab, and the way to the
+   other tabs: a tab bar on a phone, a bar at the top of a wide window (at the
+   end of this file). And what floats over any page: the "+" and the toast. */
 
 .shell {
   position: relative;
@@ -9,6 +10,15 @@
   max-width: var(--column);
   margin: 0 auto;
   background: var(--bg);
+}
+
+/* The title and the page. On a phone the title stays and the page scrolls
+   under it. */
+.shell-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .shell-head {
@@ -156,7 +166,7 @@
 
 /* The toast takes the lower edge for a moment; the "+" makes room. The toast
    says how tall it is (Toaster.tsx). */
-:root[style*="--toast-below"] .add-button {
+:root[style*="--toast-below"] .shell:not(.is-wide) .add-button {
   translate: 0 calc(-8px - var(--toast-below));
 }
 
@@ -181,7 +191,7 @@
 }
 
 /* Over a page the upper edge is where the way out is ("Abbrechen", the arrow). */
-:root:has(.subpage:not([inert])) .toaster.is-raised {
+:root:has(.subpage-back:not([inert])) .toaster.is-raised {
   top: calc(env(safe-area-inset-top) + 56px + 10px);
 }
 
@@ -290,14 +300,299 @@
   }
 }
 
-/* ---- A desktop window: the phone's column, centred ---- */
+/* ---- Between a phone and a wide window: the phone's column, centred ---- */
 
 @media (min-width: 640px) {
-  .shell {
+  .shell:not(.is-wide) {
     box-shadow: 0 0 0 1px var(--line);
   }
 
-  .shell-head {
+  .shell:not(.is-wide) .shell-head {
     --head-top: 28px;
+  }
+}
+
+/* ---- A wide window (layout.ts): a bar at the top, the page under it ----
+
+   The bar carries what the tab bar and the "+" do on a phone. Under it the
+   title scrolls away with the page. Bar, title and page share one width, so
+   everything lines up at the same two edges on every tab: wide enough for two
+   columns of tasks where the window is (`has-columns`), one column otherwise. */
+
+.shell.is-wide {
+  max-width: none;
+  --page-x: max(32px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --content: 640px;
+}
+
+.shell.has-columns {
+  --content: 1120px;
+}
+
+.shell-bar-inner,
+.is-wide .shell-head,
+.is-wide .page {
+  width: 100%;
+  max-width: calc(var(--content) + 2 * var(--page-x));
+  margin-inline: auto;
+  padding-inline: var(--page-x);
+}
+
+.shell-bar {
+  flex: none;
+  border-bottom: 1px solid var(--line);
+  padding-top: env(safe-area-inset-top);
+  background: var(--surface);
+  /* Leaves the room the page's scrollbar takes, so the two line up to the pixel. */
+  overflow: hidden;
+  scrollbar-gutter: stable both-edges;
+}
+
+/* Where the bar is too narrow for all of it, its words give way in turn
+   (`useBarFit` in AppShell.tsx sets `data-fit`): first the member's name,
+   then the app's, then those of "Neue Aufgabe". Nothing in it shrinks before
+   that, so the fit can be measured. */
+.shell-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+}
+
+.shell-bar .brand {
+  flex: none;
+  margin: 0 12px 0 0;
+}
+
+.shell-bar .brand svg {
+  width: 30px;
+  height: 30px;
+}
+
+.shell-nav {
+  flex: 1 0 auto;
+  display: flex;
+  gap: 4px;
+}
+
+/* The tab bar's tabs, lying down. */
+.shell-nav .shell-tab {
+  flex: none;
+  flex-direction: row;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 99px;
+  padding: 0 18px 0 14px;
+  font-size: 1rem;
+  white-space: nowrap;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.shell-nav .shell-tab-icon {
+  width: auto;
+  height: auto;
+  background: none;
+}
+
+.shell-nav .shell-tab.is-on {
+  background: var(--accent-soft);
+}
+
+.shell-add {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 18px 0 14px;
+  white-space: nowrap;
+}
+
+/* The avatar with the name it stands for. */
+.shell-bar .avatar-button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  height: 48px;
+  margin: 0;
+  border-radius: 99px;
+  padding: 4px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.avatar-button-name {
+  max-width: 14ch;
+  margin-right: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shell-bar-inner:not([data-fit="all"]) .avatar-button-name,
+.shell-bar-inner:is([data-fit="no-brand"], [data-fit="icons"]) .brand span,
+.shell-bar-inner[data-fit="icons"] .shell-add span {
+  display: none;
+}
+
+.shell-bar-inner:is([data-fit="no-brand"], [data-fit="icons"]) .brand {
+  margin-right: 4px;
+}
+
+.shell-bar-inner[data-fit="icons"] .shell-add {
+  padding: 0;
+}
+
+/* Should even that be too wide, the tabs are cut off rather than laid over the buttons. */
+.shell-bar-inner[data-fit="icons"] .shell-nav {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.is-wide .shell-main {
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* A short page and a long one stand in the same place. */
+  scrollbar-gutter: stable both-edges;
+}
+
+/* It holds the focus so that the keyboard scrolls it (AppShell.tsx); nothing to show for that. */
+.shell-main:focus {
+  outline: 0;
+}
+
+/* As tall with a line above the title as without one, and the title at its
+   lower edge: it stands in the same place on every tab. */
+.is-wide .shell-head {
+  align-items: flex-end;
+  gap: 24px;
+  min-height: 120px;
+  padding-top: 32px;
+  padding-bottom: 20px;
+}
+
+.is-wide .shell-heading {
+  flex: 0 1 auto;
+}
+
+.is-wide .shell-head h1 {
+  font-size: 2.375rem;
+}
+
+.is-wide .shell-overline {
+  margin-bottom: 2px;
+  font-size: 0.9375rem;
+}
+
+.is-wide .shell-offline {
+  max-width: var(--content);
+  margin: 0 max(var(--page-x), (100% - var(--content)) / 2) 20px;
+}
+
+.is-wide .shell-content {
+  overflow: visible;
+}
+
+.is-wide .page {
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 56px;
+}
+
+/* A page's tools, next to its title (`PageTools` in AppShell.tsx). They give
+   way before the title breaks. */
+.shell-tools {
+  flex: 0 100 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  min-width: 0;
+  padding-bottom: 2px;
+}
+
+.shell-tools .segmented {
+  min-width: 232px;
+}
+
+.shell-tools .search {
+  width: 320px;
+  max-width: 100%;
+}
+
+.shell-tools .search > .field-input {
+  min-height: 45px;
+}
+
+/* ---- Columns ----
+
+   A page puts its groups into `.page-column`s. In a window with room for two
+   they stand next to each other, each as tall as it gets; otherwise the
+   columns are no boxes at all, and their groups are the page's own. */
+
+.page-columns,
+.page-column {
+  display: contents;
+}
+
+.has-columns .page-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 32px;
+}
+
+.has-columns .page-column {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+/* The bar has "Neue Aufgabe", so nothing has to float over the page. Where
+   the button carries a word of its own (an empty household), it stays as one
+   of the page's. */
+.is-wide .add-button {
+  display: none;
+}
+
+.is-wide .add-button-wide {
+  position: static;
+  display: flex;
+  align-self: flex-start;
+  height: 52px;
+  margin-top: 0;
+  box-shadow: none;
+}
+
+/* No tab bar under the toast. */
+:root:has(.shell.is-wide) .toaster:not(.is-raised) {
+  bottom: calc(env(safe-area-inset-bottom) + 24px);
+}
+
+@media (hover: hover) {
+  .shell-nav .shell-tab:not(.is-on):hover,
+  .shell-bar .avatar-button:hover {
+    background: var(--sunken);
+    color: var(--text);
+  }
+}
+
+/* A low window (a phone lying on its side): the list needs the height more
+   than the title does. */
+@media (max-height: 520px) {
+  .shell-bar-inner {
+    min-height: 58px;
+  }
+
+  .is-wide .shell-head {
+    min-height: 84px;
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  .is-wide .shell-head h1 {
+    font-size: 1.75rem;
   }
 }

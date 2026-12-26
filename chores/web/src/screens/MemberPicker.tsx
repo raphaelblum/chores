@@ -3,9 +3,9 @@
 // valid choice; afterwards the header's avatar opens the same choice as a menu.
 import type { Member } from "../../../shared/api.ts";
 import { Avatar, memberClass } from "../components/Avatar.tsx";
+import { BrandMark } from "../components/BrandMark.tsx";
 import { Icon } from "../components/icons.tsx";
 import { Sheet } from "../components/Sheet.tsx";
-import { BrandMark } from "./Setup.tsx";
 
 export function MemberPicker(props: { members: readonly Member[]; onPick: (id: number) => void }) {
   return (

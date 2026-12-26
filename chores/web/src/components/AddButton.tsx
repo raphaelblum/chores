@@ -1,6 +1,9 @@
 // The "+" that adds a task: a round button that stays at the lower right of
 // the page while the list scrolls under it, in reach of the thumb. Render it
 // as the last child of a `.page`.
+//
+// A wide window has "Neue Aufgabe" in its bar instead and hides this one
+// (styles/shell.css). Only with a `label` it stays, as a button in the page.
 import { Icon } from "./icons.tsx";
 
 export function AddButton(props: {

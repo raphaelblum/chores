@@ -77,7 +77,7 @@ _Avoid_: Snooze, delay
 ### Reminders
 
 **Reminder** (UI: _Erinnerung_):
-The push notification that tells a member which tasks newly fall due for them: one in the morning at the reminder time, and another a few minutes after something is added for the same day.
+The card on a member's lock screen with the tasks that are due for them. It appears at the reminder time, follows what gets done, and comes back every few hours until nothing is left.
 _Avoid_: Alert, alarm, notification (for the concept)
 
 **Linked phone** (UI: _Handy für Erinnerungen_):

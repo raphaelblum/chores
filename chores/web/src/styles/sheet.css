@@ -1,6 +1,7 @@
 /* What lies on top of a page: the bottom sheet (a centred dialog on a wide
-   screen), the page that covers everything (editor, settings), and the lists
-   of choices a sheet is usually made of. */
+   screen), the page that covers everything (editor, settings; a dialog as
+   well where there is room around it), and the lists of choices a sheet is
+   usually made of. */
 
 .layer {
   position: fixed;
@@ -18,6 +19,15 @@
   animation: fade-in 200ms ease;
 }
 
+/* Only the topmost layer dims what is behind it: two of them on top of each
+   other would leave the page nearly black. The one underneath hands over
+   while the new one fades in. */
+.sheet-back[inert],
+.subpage-back[inert] {
+  background-color: transparent;
+  transition: background-color 200ms ease;
+}
+
 .sheet {
   position: relative;
   display: flex;
@@ -31,6 +41,9 @@
   transition: max-height 220ms ease;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* A scrollbar would run along the rounded corners and across the buttons at
+     the lower edge; what is cut off there says well enough that there is more. */
+  scrollbar-width: none;
   border-radius: 28px 28px 0 0;
   padding: 0 16px calc(20px + env(safe-area-inset-bottom));
   background: var(--sheet);
@@ -89,6 +102,12 @@
 .sheet-close {
   margin-right: -4px;
   background: var(--sunken);
+}
+
+@media (hover: hover) {
+  .sheet-close:hover {
+    background-image: linear-gradient(var(--hover), var(--hover));
+  }
 }
 
 .sheet-back-button {
@@ -175,6 +194,12 @@
   box-shadow: 0 0 0 1px var(--line);
 }
 
+@media (hover: hover) {
+  button.menu-item:not(.is-on):hover {
+    background: color-mix(in srgb, var(--text) 5%, var(--surface));
+  }
+}
+
 .menu-item:focus-visible {
   outline-offset: -3px;
 }
@@ -220,9 +245,15 @@
 
 /* ---- A page over everything ---- */
 
+.subpage-back {
+  display: flex;
+}
+
 .subpage {
+  flex: 1;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   background: var(--bg);
   animation: subpage-in 240ms cubic-bezier(0.2, 0.85, 0.25, 1);
 }
@@ -317,5 +348,62 @@
 
   .sheet-head {
     padding-top: 14px;
+  }
+}
+
+/* ---- A window with room around it: the page becomes a dialog too ----
+
+   From the width at which the shell has its bar at the top (layout.ts), but
+   not in a low window (a phone lying on its side): there the page needs every
+   line. */
+
+@media (min-width: 720px) {
+  /* A desktop window is tall enough to show a task with its history. */
+  .sheet {
+    max-height: min(100% - 2 * var(--toast-above, 0px), 880px);
+  }
+}
+
+@media (min-width: 720px) and (min-height: 480px) {
+  .subpage-back {
+    align-items: center;
+    justify-content: center;
+    padding: var(--dialog-gap);
+    background: var(--scrim);
+    animation: fade-in 200ms ease;
+    --dialog-gap: 24px;
+    --dialog-height: 880px;
+  }
+
+  /* As tall as it may get, whatever is in it: the editor's fields come and
+     go, and the dialog must not jump with them. */
+  .subpage {
+    flex: none;
+    width: 100%;
+    max-width: 640px;
+    height: 100%;
+    max-height: var(--dialog-height);
+    border-radius: 28px;
+    background: var(--sheet);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .subpage-bar {
+    min-height: 60px;
+    padding: 0 10px;
+  }
+
+  .subpage-column {
+    padding: 24px 28px 40px;
+  }
+
+  .subpage-foot .subpage-column {
+    padding: 14px 28px;
+  }
+
+  /* The toast still goes under the dialog's bar, wherever that is now. */
+  :root:has(.subpage-back:not([inert])) .toaster.is-raised {
+    top: calc(max(24px, (100vh - 880px) / 2) + 60px + 10px);
   }
 }

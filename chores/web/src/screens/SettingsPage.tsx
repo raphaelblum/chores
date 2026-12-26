@@ -62,7 +62,7 @@ export function SettingsPage(props: {
 
       <Section
         title="Erinnerungen"
-        intro="Einmal am Tag kommt zur gewählten Uhrzeit eine Nachricht aufs Handy mit allem, was fällig wird. Kommt danach noch etwas für heute dazu, folgt ein paar Minuten später eine weitere."
+        intro="Ab der gewählten Uhrzeit steht auf dem Sperrbildschirm eine Karte mit allem, was fällig ist. Sie verschwindet, wenn alles erledigt ist oder du sie wegwischst. Solange etwas offen ist, kommt sie alle 3 Stunden wieder, aber nicht nach 21 Uhr."
       >
         {!state.homeAssistant && (
           <p className="settings-note">

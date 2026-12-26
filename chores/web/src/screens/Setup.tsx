@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { State } from "../../../shared/api.ts";
 import { Avatar } from "../components/Avatar.tsx";
+import { BrandMark } from "../components/BrandMark.tsx";
 import { Banner, TextField } from "../components/fields.tsx";
 import { MAX_NAME } from "../draft.ts";
 import type { Outcome } from "../store.ts";
@@ -85,24 +86,5 @@ export function Setup(props: { onSetup: (names: [string, string]) => Promise<Out
         <p className="entry-note">Die Namen könnt ihr später in den Einstellungen ändern.</p>
       </form>
     </main>
-  );
-}
-
-/** The app's mark: a ticked circle, drawn like the tick of a task row. */
-export function BrandMark() {
-  return (
-    <div className="brand" aria-hidden>
-      <svg viewBox="0 0 48 48" width="48" height="48" fill="none">
-        <circle cx="24" cy="24" r="21" fill="currentColor" />
-        <path
-          d="m14.5 24.5 6.5 6.5 12.5-13"
-          stroke="var(--bg)"
-          strokeWidth="4.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <span>Chores</span>
-    </div>
   );
 }

@@ -201,6 +201,8 @@ export interface PostponeInput {
   lastEntryId?: number | null;
   /** The new due date of this occurrence. */
   to: IsoDate;
+  /** Takes a postponement back: `to` is the date from before, which may have passed. */
+  undo?: boolean;
 }
 
 export interface RoomInput {

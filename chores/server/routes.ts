@@ -59,7 +59,7 @@ export function apiRouter(db: DatabaseSync, ha: HomeAssistant, clock: Clock): Ro
 
     "POST /api/members/:id/test-notification": async (_req, { id }) => {
       try {
-        await sendTestNotification(db, ha, id);
+        await sendTestNotification(db, ha, clock, id);
       } catch (err) {
         if (!(err instanceof UnknownPhoneError)) throw err;
         throw httpMessage(

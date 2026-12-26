@@ -92,8 +92,22 @@ function task(title: string, over: Partial<Record<string, string | number | null
   return Number(out.lastInsertRowid);
 }
 
+/** The clock at a time of TODAY, `08:01`. */
+const at = (time: string) => clock.set(`${TODAY}T${time}:00Z`);
 const run = () => runReminders(db, ha, clock);
-const messages = () => ha.sent.map(({ title, message }) => [title, message]);
+const CLEAR = "clear_notification";
+/** What went out, in short: `+` a new card, `~` a silent update, `-` a removal. */
+const pushes = () =>
+  ha.sent.map(({ message, data }) =>
+    message === CLEAR ? "-" : `${data?.silent ? "~" : "+"} ${message}`,
+  );
+const tags = () => ha.sent.map((sent) => sent.data?.tag);
+const complete = (id: number) => {
+  const now = clock.now().toISOString();
+  db.prepare("UPDATE tasks SET done_at = ?, changed_at = ? WHERE id = ?").run(now, now, id);
+};
+const cards = () => db.prepare("SELECT member_id, service FROM cards ORDER BY member_id").all()
+  .map((row) => Object.values(row));
 const services = () => ha.sent.map((sent) => sent.service);
 const reminderRows = () =>
   db
@@ -102,6 +116,7 @@ const reminderRows = () =>
     .map((row) => Object.values(row));
 const broken = (id: number) =>
   (db.prepare("SELECT notify_broken AS b FROM members WHERE id = ?").get(id) as { b: number }).b;
+
 test("waits for the reminder time, then sends", async () => {
   const id = task("Müll");
   clock.set(`${TODAY}T07:59:00Z`);
@@ -113,12 +128,15 @@ test("waits for the reminder time, then sends", async () => {
   assert.deepEqual(ha.sent, [
     {
       service: "mobile_app_anna",
-      title: "Heute fällig",
+      title: "Zu erledigen",
       message: "Müll",
       data: {
-        tag: `chores-${ANNA}-${id}-${TODAY}`,
+        tag: `chores-${ANNA}-${clock.now().getTime()}`,
         group: "chores",
         channel: "Chores",
+        live_update: true,
+        notification_icon: "mdi:broom",
+        critical_text: "1",
         url: "/local_chores",
         clickAction: "/local_chores",
       },
@@ -139,32 +157,137 @@ test("follows the reminder time of the settings, in the household's zone", async
   assert.equal(ha.sent.length, 1);
 });
 
-test("announces a task added for today later on the next pass, and only that one", async () => {
+test("a task added for today later brings the card back at once, with everything", async () => {
   // The morning's pass finds nothing for Anna; that must not close her day.
   await run();
   const first = task("Müll");
-  clock.set(`${TODAY}T12:00:00Z`);
+  at("12:00");
   assert.deepEqual(await run(), { sent: [ANNA], retry: false });
   task("Neu");
-  const moved = task("Vorgezogen", { due_on: "2027-05-12" });
-  await run();
-  db.prepare("UPDATE tasks SET due_on = ? WHERE id = ?").run(TODAY, moved);
-  await run();
-  assert.deepEqual(messages(), [
-    ["Heute fällig", "Müll"],
-    ["Heute fällig", "Neu"],
-    ["Heute fällig", "Vorgezogen"],
-  ]);
+  at("12:01");
+  assert.deepEqual(await run(), { sent: [ANNA], retry: false });
+  assert.deepEqual(pushes(), ["+ Müll", "-", "+ Müll, Neu"]);
+  // The old card goes, the new one has a tag of its own.
+  assert.equal(tags()[1], tags()[0]);
+  assert.notEqual(tags()[2], tags()[0]);
 
-  // Nothing repeats, neither on the next pass nor on the next day.
-  assert.deepEqual(await run(), { sent: [], retry: false });
-  clock.set("2027-05-11T08:00:00Z");
   assert.deepEqual(await run(), { sent: [], retry: false });
   assert.deepEqual(reminderRows()[0], [first, ANNA, TODAY]);
 });
 
-/** The clock at a time of TODAY, `08:01`. */
-const at = (time: string) => clock.set(`${TODAY}T${time}:00Z`);
+test("the card comes back every three hours until the evening, and the next morning", async () => {
+  task("Müll");
+  const rang: string[] = [];
+  for (let minute = 0; minute < 25 * 60; minute++) {
+    clock.set(new Date(Date.parse(`${TODAY}T08:00:00Z`) + minute * 60_000).toISOString());
+    if ((await run()).sent.length > 0) rang.push(clock.time());
+  }
+  assert.deepEqual(rang, ["08:00", "11:00", "14:00", "17:00", "20:00", "08:00"]);
+  assert.equal(pushes().at(-1), "+ Überfällig: Müll");
+  // Never two cards at once.
+  assert.equal(pushes().filter((push) => push === "-").length, 5);
+});
+
+test("what gets done leaves the card silently, and the last one takes it along", async () => {
+  const first = task("Müll");
+  const second = task("Bad");
+  await run();
+  complete(first);
+  at("08:01");
+  assert.deepEqual(await run(), { sent: [], retry: false });
+  await run();
+  complete(second);
+  at("08:02");
+  await run();
+  await run();
+  assert.deepEqual(pushes(), ["+ Müll, Bad", "~ Bad", "-"]);
+  assert.equal(ha.sent[1]?.data?.critical_text, "1");
+  assert.equal(new Set(tags()).size, 1);
+  assert.deepEqual(cards(), []);
+});
+
+test("an update doesn't put the repeat off", async () => {
+  const id = task("Müll");
+  task("Bad");
+  await run();
+  complete(id);
+  at("10:00");
+  await run();
+  at("11:00");
+  assert.deepEqual(await run(), { sent: [ANNA], retry: false });
+});
+
+test("a task taken back brings the card back once it is left alone", async () => {
+  const id = task("Müll");
+  await run();
+  complete(id);
+  at("09:00");
+  await run();
+  db.prepare("UPDATE tasks SET done_at = NULL, changed_at = ? WHERE id = ?").run(
+    clock.now().toISOString(),
+    id,
+  );
+  at("09:01");
+  await run();
+  assert.deepEqual(pushes(), ["+ Müll", "-"]);
+  at("09:04");
+  await run();
+  assert.deepEqual(pushes(), ["+ Müll", "-", "+ Müll"]);
+});
+
+test("before the reminder time the card can only go", async () => {
+  const id = task("Müll");
+  const other = task("Bad");
+  await run();
+  task("Morgen", { due_on: "2027-05-11" });
+  clock.set("2027-05-11T00:01:00Z");
+  complete(id);
+  await run();
+  assert.equal(ha.sent.length, 1);
+  // Tomorrow's task isn't on the card yet, so it doesn't keep it.
+  complete(other);
+  await run();
+  await run();
+  assert.deepEqual(pushes(), ["+ Müll, Bad", "-"]);
+  clock.set("2027-05-11T08:00:00Z");
+  await run();
+  assert.equal(pushes().at(-1), "+ Morgen");
+});
+
+test("a card whose removal went out but whose successor failed comes back", async () => {
+  task("Müll");
+  await run();
+  const { notify } = ha;
+  ha.notify = async function (service, notification) {
+    if (notification.message !== CLEAR) throw httpMessage(504, "Home Assistant antwortet nicht.");
+    await notify.call(this, service, notification);
+  };
+  at("11:00");
+  assert.deepEqual(await run(), { sent: [], retry: true });
+  ha.notify = notify;
+  at("11:10");
+  assert.deepEqual(await run(), { sent: [ANNA], retry: false });
+  assert.deepEqual(pushes(), ["+ Müll", "-", "+ Müll"]);
+});
+
+test("unlinking or changing the phone takes the card off the old one", async () => {
+  task("Bad", { assignee_id: null });
+  await run();
+  updateMember(db, ANNA, { notifyService: "mobile_app_new" });
+  updateMember(db, BEN, { notifyService: null });
+  at("08:01");
+  assert.deepEqual(await run(), { sent: [ANNA], retry: false });
+  assert.deepEqual(
+    ha.sent.slice(2).map((sent) => [sent.service, sent.message]),
+    [
+      ["mobile_app_anna", CLEAR],
+      ["mobile_app_new", "Bad"],
+      ["mobile_app_ben", CLEAR],
+    ],
+  );
+  assert.deepEqual(cards(), [[ANNA, "mobile_app_new"]]);
+});
+
 /** A task entered through the app right now, so that it counts as just changed. */
 const enter = (title: string) =>
   addTask(db, clock, oneOff({ title, dueOn: TODAY, assigneeId: ANNA })).id;
@@ -177,7 +300,7 @@ test("a task added after the reminder time is held back until it is left alone",
   assert.deepEqual(await run(), { sent: [], retry: false });
   at("12:04");
   assert.deepEqual(await run(), { sent: [ANNA], retry: false });
-  assert.deepEqual(messages(), [["Heute fällig", "Neu"]]);
+  assert.deepEqual(pushes(), ["+ Neu"]);
 });
 
 test("a burst of new tasks arrives as one notification", async () => {
@@ -196,7 +319,7 @@ test("a burst of new tasks arrives as one notification", async () => {
   await run();
   at("12:06");
   await run();
-  assert.deepEqual(messages(), [["Heute fällig: 3 Aufgaben", "A, B, C"]]);
+  assert.deepEqual(pushes(), ["+ A, B, C"]);
 });
 
 test("an edit at the reminder time delays the morning's batch, whole and once", async () => {
@@ -213,7 +336,7 @@ test("an edit at the reminder time delays the morning's batch, whole and once", 
     at(time);
     await run();
   }
-  assert.deepEqual(messages().slice(1), [["Heute fällig: 2 Aufgaben", "Müll, Bad"]]);
+  assert.deepEqual(pushes().slice(1), ["+ Müll, Bad"]);
 });
 
 test("a change to a task that isn't to be announced delays nothing", async () => {
@@ -230,24 +353,11 @@ test("a clock that was set back doesn't hold a task back", async () => {
   assert.deepEqual(await run(), { sent: [ANNA], retry: false });
 });
 
-test("a later notification doesn't replace an earlier one on the phone", async () => {
-  task("Müll", { due_on: YESTERDAY });
-  const id = task("Bad", { due_on: YESTERDAY });
-  await run();
-  // The same task again on the same day, for its new due date.
-  db.prepare("UPDATE tasks SET due_on = ? WHERE id = ?").run(TODAY, id);
-  await run();
-  task("Neu");
-  await run();
-  assert.equal(ha.sent.length, 3);
-  assert.equal(new Set(ha.sent.map((sent) => sent.data?.tag)).size, 3);
-});
-
 test("catches up when started late", async () => {
   task("Müll");
   clock.set(`${TODAY}T21:45:00Z`);
   await run();
-  assert.deepEqual(messages(), [["Heute fällig", "Müll"]]);
+  assert.deepEqual(pushes(), ["+ Müll"]);
 });
 
 test("does nothing without Home Assistant", async () => {
@@ -257,7 +367,7 @@ test("does nothing without Home Assistant", async () => {
   assert.equal(ha.sent.length, 0);
 });
 
-test("sends nothing when nothing is newly due, not even for old overdue tasks", async () => {
+test("an overdue task that was announced long ago gets a card, but not at night", async () => {
   const id = task("Alt", { due_on: YESTERDAY });
   db.prepare("INSERT INTO reminders VALUES (?, ?, ?, ?)").run(
     id,
@@ -265,8 +375,12 @@ test("sends nothing when nothing is newly due, not even for old overdue tasks", 
     YESTERDAY,
     `${YESTERDAY}T08:00:00Z`,
   );
+  at("21:00");
   await run();
   assert.equal(ha.sent.length, 0);
+  at("20:59");
+  await run();
+  assert.deepEqual(pushes(), ["+ Überfällig: Alt"]);
 });
 
 test("sends a task for either member to both and tracks it per member", async () => {
@@ -274,10 +388,7 @@ test("sends a task for either member to both and tracks it per member", async ()
   const bens = task("Keller", { assignee_id: BEN });
   await run();
   assert.deepEqual(services(), ["mobile_app_anna", "mobile_app_ben"]);
-  assert.deepEqual(messages(), [
-    ["Heute fällig", "Bad"],
-    ["Heute fällig: 2 Aufgaben", "Bad, Keller"],
-  ]);
+  assert.deepEqual(pushes(), ["+ Bad", "+ Bad, Keller"]);
   assert.deepEqual(reminderRows(), [
     [either, ANNA, TODAY],
     [either, BEN, TODAY],
@@ -286,14 +397,14 @@ test("sends a task for either member to both and tracks it per member", async ()
 });
 
 test("two members on one phone don't replace each other's notification", async () => {
-  const id = task("Bad", { assignee_id: null });
+  task("Bad", { assignee_id: null });
   db.prepare("UPDATE members SET notify_service = ?").run(PHONE[ANNA]!);
   await run();
   assert.deepEqual(
     ha.sent.map((sent) => [sent.service, sent.data?.tag]),
     [
-      ["mobile_app_anna", `chores-${ANNA}-${id}-${TODAY}`],
-      ["mobile_app_anna", `chores-${BEN}-${id}-${TODAY}`],
+      ["mobile_app_anna", `chores-${ANNA}-${clock.now().getTime()}`],
+      ["mobile_app_anna", `chores-${BEN}-${clock.now().getTime()}`],
     ],
   );
 });
@@ -304,10 +415,10 @@ test("reminds again after postponing, on the new day", async () => {
   db.prepare("UPDATE tasks SET due_on = '2027-05-12' WHERE id = ?").run(id);
   clock.set("2027-05-11T08:00:00Z");
   await run();
-  assert.equal(ha.sent.length, 1);
+  assert.deepEqual(pushes(), ["+ Fenster", "-"]);
   clock.set("2027-05-12T08:00:00Z");
   await run();
-  assert.deepEqual(messages()[1], ["Heute fällig", "Fenster"]);
+  assert.deepEqual(pushes()[2], "+ Fenster");
 });
 
 test("leaves out tasks that don't remind, are deleted, closed, undated or not due yet", async () => {
@@ -400,17 +511,20 @@ test("retries a failed push after ten minutes, only for the member it failed for
 
   clock.set(`${TODAY}T08:10:00Z`);
   assert.deepEqual(await run(), { sent: [ANNA], retry: false });
-  assert.deepEqual(services(), ["mobile_app_ben", "mobile_app_ben", "mobile_app_anna"]);
+  assert.deepEqual(
+    ha.sent.filter((sent) => sent.message !== CLEAR).map((sent) => sent.service),
+    ["mobile_app_ben", "mobile_app_ben", "mobile_app_anna"],
+  );
 });
 
 test("doesn't push again when what was sent can't be recorded", async () => {
   const either = task("Bad", { assignee_id: null });
   db.exec("CREATE TRIGGER full BEFORE INSERT ON reminders BEGIN SELECT RAISE(ABORT, 'full'); END");
-  // As long as it lasts, also over midnight; Ben gets his all the same.
+  // As long as it lasts; Ben gets his all the same.
   await assert.rejects(run(), /full/);
   await assert.rejects(run(), /full/);
   await assert.rejects(run(), /full/);
-  clock.set("2027-05-11T08:00:00Z");
+  at("10:59");
   await assert.rejects(run(), /full/);
   assert.deepEqual(services(), ["mobile_app_anna", "mobile_app_ben"]);
 
@@ -455,73 +569,42 @@ test("a push answered after midnight leaves the next day's tasks for the next da
   ha.notify = notify;
   clock.set("2027-05-11T08:00:00Z");
   await run();
-  assert.deepEqual(messages(), [
-    ["Heute fällig", "Heute"],
-    ["Heute fällig", "Morgen\nAußerdem noch offen: 1 überfällige Aufgabe"],
-  ]);
+  assert.deepEqual(pushes(), ["+ Heute", "-", "+ Überfällig: Heute\nHeute: Morgen"]);
 });
 
-test("words tasks due today, overdue ones and the rest", async () => {
-  const known = [task("Alt 1", { due_on: "2027-05-01" }), task("Alt 2", { due_on: "2027-05-02" })];
-  for (const [index, id] of known.entries()) {
-    db.prepare("INSERT INTO reminders VALUES (?, ?, ?, ?)").run(
-      id,
-      ANNA,
-      `2027-05-0${index + 1}`,
-      "2027-05-02T08:00:00Z",
-    );
-  }
+test("words overdue tasks before those due today and counts them all", async () => {
   task("Müll");
   task("Bad");
-  task("Keller");
   task("A", { due_on: "2027-05-08" });
   task("B", { due_on: YESTERDAY });
-  await run();
-  assert.deepEqual(messages(), [
-    [
-      "Heute fällig: 3 Aufgaben",
-      "Müll, Bad, Keller\nÜberfällig: A, B\nAußerdem noch offen: 2 überfällige Aufgaben",
-    ],
-  ]);
-});
-
-test("words a batch without anything due today", async () => {
-  task("A", { due_on: "2027-05-08" });
-  task("B", { due_on: YESTERDAY });
-  // Doesn't remind, but is overdue all the same.
+  // Doesn't remind, so it isn't on the card.
   task("Stumm", { due_on: YESTERDAY, remind: 0 });
   await run();
-  assert.deepEqual(messages(), [
-    ["Überfällig: 2 Aufgaben", "A, B\nAußerdem noch offen: 1 überfällige Aufgabe"],
-  ]);
+  assert.deepEqual(pushes(), ["+ Überfällig: A, B\nHeute: Müll, Bad"]);
+  assert.equal(ha.sent[0]?.data?.critical_text, "4");
 });
 
-test("lists at most eight titles", async () => {
-  for (let n = 1; n <= 8; n++) task(`T${n}`);
-  for (let n = 1; n <= 11; n++) task(`B${n}`, { assignee_id: BEN });
+test("lists at most four titles", async () => {
+  for (let n = 1; n <= 4; n++) task(`T${n}`);
+  for (let n = 1; n <= 7; n++) task(`B${n}`, { assignee_id: BEN });
   await run();
-  assert.deepEqual(messages(), [
-    ["Heute fällig: 8 Aufgaben", "T1, T2, T3, T4, T5, T6, T7, T8"],
-    ["Heute fällig: 11 Aufgaben", "B1, B2, B3, B4, B5, B6, B7, B8 und 3 weitere"],
-  ]);
+  assert.deepEqual(pushes(), ["+ T1, T2, T3, T4", "+ B1, B2, B3, B4 und 3 weitere"]);
 });
 
 test("leaves the tap target out when the panel is unknown", async () => {
-  const id = task("Müll");
+  task("Müll");
   ha.panel = null;
   await run();
-  assert.deepEqual(ha.sent[0]?.data, {
-    tag: `chores-${ANNA}-${id}-${TODAY}`,
-    group: "chores",
-    channel: "Chores",
-  });
+  assert.equal(ha.sent.length, 1);
+  assert.ok(!("url" in ha.sent[0]!.data!) && !("clickAction" in ha.sent[0]!.data!));
 });
 
 test("sends a test notification and thereby mends a broken link", async () => {
   db.prepare("UPDATE members SET notify_broken = 1 WHERE id = ?").run(ANNA);
-  await sendTestNotification(db, ha, ANNA);
-  assert.deepEqual(messages(), [["Chores", "Test: So kommen deine Erinnerungen an."]]);
-  assert.equal(ha.sent[0]?.data?.tag, "chores-test");
+  await sendTestNotification(db, ha, clock, ANNA);
+  assert.equal(ha.sent[0]?.title, "Test");
+  assert.equal(ha.sent[0]?.data?.live_update, true);
+  assert.match(String(ha.sent[0]?.data?.tag), /^chores-test-\d+$/);
   assert.equal(ha.sent[0]?.data?.url, "/local_chores");
   assert.equal(broken(ANNA), 0);
 });
@@ -533,18 +616,18 @@ test("says why a test notification can't be sent", async () => {
     assert.match(err.payload.error, text);
     return true;
   };
-  await assert.rejects(sendTestNotification(db, ha, 99), status(404));
+  await assert.rejects(sendTestNotification(db, ha, clock, 99), status(404));
 
   ha.failing[PHONE[ANNA]!] = httpMessage(504, "Home Assistant antwortet nicht.");
-  await assert.rejects(sendTestNotification(db, ha, ANNA), status(504));
+  await assert.rejects(sendTestNotification(db, ha, clock, ANNA), status(504));
   assert.equal(broken(ANNA), 0);
 
   ha.failing[PHONE[ANNA]!] = new UnknownPhoneError();
-  await assert.rejects(sendTestNotification(db, ha, ANNA), UnknownPhoneError);
+  await assert.rejects(sendTestNotification(db, ha, clock, ANNA), UnknownPhoneError);
   assert.equal(broken(ANNA), 1);
 
   db.prepare("UPDATE members SET notify_service = NULL WHERE id = ?").run(BEN);
-  await assert.rejects(sendTestNotification(db, ha, BEN), status(422, /Ben/));
+  await assert.rejects(sendTestNotification(db, ha, clock, BEN), status(422, /Ben/));
 });
 
 /** Lets everything that is waiting on a promise run. */

@@ -93,6 +93,7 @@ export interface Actions {
   completeTask(task: Task, doneOn?: IsoDate): Promise<Outcome<Completion>>;
   /** Recurring tasks only. Shows a toast with "Rückgängig". */
   skipTask(task: Task): Promise<Outcome<Completion>>;
+  /** Shows a toast with "Rückgängig", unless this gave the task its first date. */
   postponeTask(task: Task, to: IsoDate): Promise<Outcome<State>>;
   /** Takes a history entry back; `title` is only for the toast. */
   undoCompletion(completionId: number, title?: string): Promise<Outcome<State>>;
@@ -244,6 +245,15 @@ export function createStore(options: StoreOptions = {}): Store {
     return next ? dueAgainNote(next.dueOn, state.today) : undefined;
   }
 
+  /** Undoes a postponement: `task` as it is due now, `to` the date from before, passed or not. */
+  async function takeBack(task: Task, to: IsoDate): Promise<void> {
+    const outcome = await send(
+      () => api.postponeTask(task.id, { ...shown(task), to, undo: true }),
+      (state) => state,
+    );
+    if (outcome.ok) notify(`Zurückgenommen: ${task.title}`);
+  }
+
   /** A new task whose answer was lost, and the tasks there were before it. */
   let lost: { input: string; before: ReadonlySet<number> } | null = null;
 
@@ -391,9 +401,14 @@ export function createStore(options: StoreOptions = {}): Store {
         { taskId: task.id, how: "gone" },
       );
       if (outcome.ok) {
+        const before = task.dueOn;
         // A task without a date wasn't moved, it got its first date.
-        notify(`${task.dueOn === null ? "Eingeplant" : "Verschoben"}: ${task.title}`, {
+        notify(`${before === null ? "Eingeplant" : "Verschoben"}: ${task.title}`, {
           detail: `Fällig ${dueLabel(to, outcome.value.today)}`,
+          action:
+            before === null
+              ? undefined
+              : { label: "Rückgängig", run: () => void takeBack({ ...task, dueOn: to }, before) },
         });
       }
       return outcome;
